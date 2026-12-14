@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome Concierge AI — Centro de Inteligencia Comercial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220;
+    --panel:#151C2C;
+    --card:#1E293B;
+    --card-hover:#243247;
+    --border:rgba(148,163,184,0.12);
+    --text:#FFFFFF;
+    --text-dim:#94A3B8;
+    --text-faint:#5B6B85;
+    --blue:#2F6FED;
+    --blue-glow:rgba(47,111,237,0.35);
+    --teal:#14B8A6;
+    --green:#22C55E;
+    --yellow:#EAB308;
+    --orange:#F97316;
+    --red:#EF4444;
+    --critical:#0A0A0F;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+  .num, .tabular{ font-variant-numeric: tabular-nums; }
+  h1,h2,h3,.display{ font-family:'Manrope',sans-serif; }
+
+  /* ===== TOP BAR ===== */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    height:70px;
+    background:rgba(11,18,32,0.85);
+    backdrop-filter: blur(14px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 24px;
+  }
+  .topbar-left{ display:flex; align-items:center; gap:14px; }
+  .logo-mark{
+    width:34px; height:34px; border-radius:9px;
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; font-family:'Manrope',sans-serif;
+    box-shadow:0 0 20px var(--blue-glow);
+  }
+  .logo-text{ font-family:'Manrope',sans-serif; font-weight:700; font-size:15px; letter-spacing:0.2px;}
+  .logo-sub{ font-size:11px; color:var(--text-dim); font-weight:500;}
+  .room-pill{
+    display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--border);
+    padding:6px 12px; border-radius:20px; font-size:12.5px; color:var(--text-dim); font-weight:500;
+    margin-left:8px;
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 2s infinite;}
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .topbar-center{ display:flex; flex-direction:column; align-items:center; }
+  .tc-time{ font-family:'Manrope',sans-serif; font-weight:700; font-size:15px; letter-spacing:0.5px;}
+  .tc-date{ font-size:11px; color:var(--text-dim); text-transform:capitalize;}
+  .topbar-right{ display:flex; align-items:center; gap:18px; }
+  .icon-btn{
+    width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    color:var(--text-dim); cursor:pointer; transition:.2s; position:relative; background:transparent; border:none;
+  }
+  .icon-btn:hover{ background:var(--card); color:var(--text); }
+  .notif-dot{ position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--red); border:2px solid var(--bg);}
+  .profile-chip{ display:flex; align-items:center; gap:10px; padding-left:14px; border-left:1px solid var(--border); }
+  .avatar{ width:32px; height:32px; border-radius:9px; background:var(--card); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;}
+  .profile-name{ font-size:12.5px; font-weight:600; }
+  .profile-role{ font-size:10.5px; color:var(--text-dim); }
+
+  /* ===== TICKER ===== */
+  .ticker-wrap{
+    height:38px; background:var(--panel); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; overflow:hidden; position:sticky; top:70px; z-index:40;
+  }
+  .ticker-track{
+    display:flex; gap:48px; white-space:nowrap; animation:scroll-left 90s linear infinite;
+    padding-left:100%;
+  }
+  .ticker-item{ font-size:12.5px; color:var(--text-dim); display:flex; align-items:center; gap:8px; font-weight:500;}
+  @keyframes scroll-left{ 0%{transform:translateX(0);} 100%{transform:translateX(-100%);} }
+
+  /* ===== LAYOUT ===== */
+  .shell{ display:flex; }
+  .sidebar{
+    width:72px; min-height:calc(100vh - 108px);
+    background:var(--panel); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; align-items:center; padding:20px 0; gap:6px;
+    position:sticky; top:108px;
+  }
+  .side-item{
+    width:52px; height:52px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; color:var(--text-faint); cursor:pointer; transition:.2s; font-size:9.5px; font-weight:600;
+  }
+  .side-item svg{ width:19px; height:19px; }
+  .side-item:hover{ background:var(--card); color:var(--text-dim); }
+  .side-item.active{ background:linear-gradient(135deg, rgba(47,111,237,0.18), rgba(20,184,166,0.10)); color:var(--blue); border:1px solid rgba(47,111,237,0.3);}
+  .side-spacer{ flex:1; }
+
+  .content{ flex:1; padding:28px 32px 60px; max-width:100%; }
+
+  /* ===== HERO: HISTÓRICO VS PILOTO ===== */
+  .hero{
+    background:linear-gradient(135deg, rgba(47,111,237,0.08), rgba(20,184,166,0.05));
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:28px 30px;
+    margin-bottom:24px;
+    position:relative; overflow:hidden;
+  }
+  .hero::before{
+    content:''; position:absolute; top:-60%; right:-10%; width:400px; height:400px;
+    background:radial-gradient(circle, rgba(20,184,166,0.12), transparent 70%);
+  }
+  .hero-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; position:relative; z-index:1;}
+  .hero-title{ font-size:13px; color:var(--text-dim); font-weight:600; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px;}
+  .hero-headline{ font-size:22px; font-weight:800; }
+  .hero-badge{
+    background:rgba(34,197,94,0.12); color:var(--green); border:1px solid rgba(34,197,94,0.3);
+    padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px;
+  }
+  .race{ display:flex; align-items:center; gap:0; position:relative; z-index:1; }
+  .race-block{ flex:1; text-align:center; padding:0 12px; position:relative;}
+  .race-block:not(:last-child)::after{
+    content:'→'; position:absolute; right:-4px; top:14px; color:var(--text-faint); font-size:18px;
+  }
+  .race-label{ font-size:11px; color:var(--text-dim); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;}
+  .race-value{ font-family:'Manrope',sans-serif; font-weight:800; font-size:40px; line-height:1; }
+  .race-value.hist{ color:var(--text-faint); }
+  .race-value.now{ color:var(--teal); text-shadow:0 0 24px rgba(20,184,166,0.4);}
+  .race-value.goal{ color:var(--text-dim); }
+  .race-sub{ font-size:11.5px; color:var(--text-faint); margin-top:6px; }
+  .scenario-strip{ display:flex; gap:8px; margin-top:20px; position:relative; z-index:1; }
+  .scenario{ flex:1; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:11.5px;}
+  .scenario b{ display:block; font-size:13px; margin-bottom:2px; }
+  .scenario.active{ border-color:var(--teal); background:rgba(20,184,166,0.08); }
+
+  /* ===== KPI GRID ===== */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:24px; }
+  .kpi-card{
+    background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px;
+    transition:.2s; cursor:default;
+  }
+  .kpi-card:hover{ background:var(--card-hover); transform:translateY(-2px); border-color:rgba(148,163,184,0.25); }
+  .kpi-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .kpi-icon{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; background:rgba(47,111,237,0.12); color:var(--blue);}
+  .kpi-icon svg{ width:16px; height:16px; }
+  .kpi-trend{ font-size:11px; font-weight:700; display:flex; align-items:center; gap:3px; }
+  .up{ color:var(--green); } .down{ color:var(--red); }
+  .kpi-value{ font-family:'Manrope',sans-serif; font-weight:800; font-size:26px; margin-bottom:4px; }
+  .kpi-label{ font-size:11.5px; color:var(--text-dim); font-weight:500; }
+
+  /* ===== CENTRO OPERATIVO ===== */
+  .op-grid{ display:grid; grid-template-columns:1.4fr 1fr; gap:18px; margin-bottom:24px; }
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:20px 22px; }
+  .panel-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .panel-title{ font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:8px;}
+  .panel-title .badge-count{ background:var(--card); color:var(--text-dim); font-size:11px; padding:2px 8px; border-radius:20px; font-weight:600;}
+  .panel-link{ font-size:12px; color:var(--blue); font-weight:600; cursor:pointer;}
+
+  .client-card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px;
+    margin-bottom:10px; cursor:pointer; transition:.18s; display:flex; align-items:center; gap:14px;
+  }
+  .client-card:hover{ background:var(--card-hover); border-color:rgba(148,163,184,0.25); transform:translateX(2px); }
+  .semaforo{ width:9px; height:44px; border-radius:5px; flex-shrink:0; }
+  .sem-green{ background:var(--green); box-shadow:0 0 10px rgba(34,197,94,0.5);}
+  .sem-yellow{ background:var(--yellow); box-shadow:0 0 10px rgba(234,179,8,0.5);}
+  .sem-orange{ background:var(--orange); box-shadow:0 0 10px rgba(249,115,22,0.5);}
+  .sem-red{ background:var(--red); box-shadow:0 0 12px rgba(239,68,68,0.6);}
+  .sem-black{ background:linear-gradient(180deg,#1a1a1a,#000); box-shadow:0 0 14px rgba(239,68,68,0.5); border:1px solid var(--red);}
+  .client-info{ flex:1; min-width:0; }
+  .client-row1{ display:flex; align-items:center; gap:8px; margin-bottom:3px; }
+  .client-name{ font-weight:700; font-size:13.5px; }
+  .client-tier{ font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; background:rgba(47,111,237,0.15); color:var(--blue); }
+  .client-meta{ font-size:11.5px; color:var(--text-dim); }
+  .client-right{ text-align:right; flex-shrink:0; }
+  .client-score{ font-family:'Manrope',sans-serif; font-weight:800; font-size:18px; }
+  .client-time{ font-size:10.5px; color:var(--text-faint); }
+
+  /* AI Insights panel */
+  .ai-priority{
+    background:linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.02));
+    border:1px solid rgba(239,68,68,0.25); border-radius:14px; padding:16px; margin-bottom:14px;
+  }
+  .ai-priority-label{ font-size:10.5px; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px; display:flex; align-items:center; gap:6px;}
+  .ai-summary{ font-size:12.5px; color:var(--text-dim); line-height:1.55; margin-bottom:12px; }
+  .ai-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+  .ai-tag{ font-size:10.5px; background:var(--card); border:1px solid var(--border); padding:4px 9px; border-radius:8px; color:var(--text-dim); font-weight:500;}
+  .ai-action-btn{
+    width:100%; background:var(--red); color:#fff; border:none; border-radius:10px; padding:10px; font-size:12.5px; font-weight:700;
+    cursor:pointer; transition:.2s;
+  }
+  .ai-action-btn:hover{ background:#dc2626; }
+  .insight-item{ display:flex; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); }
+  .insight-item:last-child{ border-bottom:none; }
+  .insight-dot{ width:6px; height:6px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+  .insight-text{ font-size:12px; color:var(--text-dim); line-height:1.5; }
+  .insight-text b{ color:var(--text); font-weight:600;}
+
+  /* ===== PANEL INFERIOR ===== */
+  .bottom-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; }
+  .activity-item{ display:flex; gap:10px; padding:9px 0; font-size:12px; }
+  .activity-time{ color:var(--text-faint); font-size:10.5px; flex-shrink:0; width:40px; padding-top:1px;}
+  .activity-dot{ width:6px; height:6px; border-radius:50%; margin-top:5px; flex-shrink:0;}
+  .bars{ display:flex; align-items:flex-end; gap:8px; height:110px; margin-top:8px; }
+  .bar{ flex:1; border-radius:6px 6px 0 0; background:linear-gradient(180deg, var(--blue), rgba(47,111,237,0.3)); position:relative; min-height:6px;}
+  .bar-label{ position:absolute; bottom:-20px; left:0; right:0; text-align:center; font-size:9.5px; color:var(--text-faint);}
+  .empty-state{ text-align:center; padding:20px 10px; }
+  .empty-icon{ font-size:28px; margin-bottom:8px; }
+  .empty-text{ font-size:12.5px; color:var(--text-dim); line-height:1.5; }
+  .alert-row{ display:flex; align-items:center; gap:10px; padding:9px 0; font-size:12px; }
+  .alert-pill{ width:6px; height:6px; border-radius:50%; flex-shrink:0;}
+
+  /* ===== DRAWER ===== */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(2px);
+    z-index:90; opacity:0; pointer-events:none; transition:.25s;
+  }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+  .drawer{
+    position:fixed; top:0; right:-460px; width:440px; height:100vh; background:var(--panel);
+    border-left:1px solid var(--border); z-index:100; transition:right .3s cubic-bezier(.2,.8,.2,1);
+    overflow-y:auto; padding-bottom:40px;
+  }
+  .drawer.open{ right:0; }
+  .drawer-head{
+    position:sticky; top:0; background:var(--panel); z-index:2;
+    padding:20px 22px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .drawer-close{ width:32px; height:32px; border-radius:9px; background:var(--card); border:none; color:var(--text-dim); cursor:pointer; font-size:16px; }
+  .drawer-close:hover{ background:var(--card-hover); color:var(--text); }
+  .drawer-body{ padding:20px 22px; }
+  .drawer-section{ margin-bottom:22px; }
+  .drawer-section-title{ font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;}
+  .drawer-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .drawer-field-label{ font-size:10.5px; color:var(--text-faint); margin-bottom:2px;}
+  .drawer-field-value{ font-size:13px; font-weight:600; }
+  .drawer-transcript{ background:var(--card); border-radius:12px; padding:14px; font-size:12px; line-height:1.7; color:var(--text-dim); max-height:220px; overflow-y:auto;}
+  .drawer-transcript .risk{ background:rgba(239,68,68,0.18); color:#fca5a5; padding:1px 4px; border-radius:4px; font-weight:600;}
+  .drawer-btn-row{ display:flex; gap:10px; }
+  .dbtn{ flex:1; padding:12px; border-radius:10px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; transition:.2s;}
+  .dbtn.primary{ background:var(--blue); color:#fff; }
+  .dbtn.primary:hover{ background:#2560d6; }
+  .dbtn.ghost{ background:var(--card); color:var(--text-dim); border:1px solid var(--border);}
+  .dbtn.ghost:hover{ color:var(--text); }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--card); border-radius:10px; }
+
+  @media(max-width:1300px){
+    .kpi-grid{ grid-template-columns:repeat(3,1fr); }
+    .op-grid{ grid-template-columns:1fr; }
+    .bottom-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ===== AUTH / AVISOS ===== */
+  body:not(.authed) .topbar, body:not(.authed) .ticker-wrap, body:not(.authed) .shell, body:not(.authed) .drawer, body:not(.authed) .overlay{ display:none; }
+  .fullscreen{ position:fixed; inset:0; z-index:200; background:var(--bg); display:none; align-items:center; justify-content:center; padding:24px; }
+  .auth-card{ width:100%; max-width:380px; background:var(--panel); border:1px solid var(--border); border-radius:20px; padding:32px 28px; }
+  .auth-card h2{ font-size:20px; font-weight:800; margin:18px 0 4px; }
+  .auth-card p{ font-size:12.5px; color:var(--text-dim); line-height:1.55; margin-bottom:18px; }
+  .auth-card label{ display:block; font-size:11px; font-weight:600; color:var(--text-dim); margin-bottom:5px; }
+  .auth-card input, .f-input{ width:100%; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:11px 12px; color:var(--text); font:inherit; font-size:13px; margin-bottom:14px; outline:none; }
+  .auth-card input:focus, .f-input:focus{ border-color:var(--blue); }
+  .auth-card button.dbtn{ width:100%; }
+  .msg-err{ display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; border-radius:10px; padding:9px 12px; font-size:12px; margin-bottom:14px; line-height:1.45; }
+  .msg-ok{ display:none; color:var(--green); font-size:12px; font-weight:600; margin-top:8px; }
+  .logout-btn{ background:var(--card); border:1px solid var(--border); color:var(--text-dim); border-radius:10px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+  .logout-btn:hover{ color:var(--text); }
+  .bar-count{ position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; font-weight:700; color:var(--text-dim); }
+  textarea.f-input{ resize:vertical; min-height:70px; margin-bottom:10px; }
+  .live-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #332920;white-space:nowrap;}
+  .live-pill.ok{color:#3FC77E;border-color:#1F5B3C;} .live-pill.bad{color:#E3A542;border-color:#8A6A34;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">W</div>
+    <div>
+      <div class="logo-text">Welcome Concierge AI</div>
+      <div class="logo-sub">Centro de Inteligencia Comercial</div>
+    </div>
+    <div class="room-pill"><span class="dot"></span> Sala Piloto — Cancún Centro</div>
+  </div>
+  <div class="topbar-center">
+    <div class="tc-time" id="clock">--:--:--</div>
+    <div class="tc-date" id="dateline">-</div>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" title="Notificaciones">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+    <button class="icon-btn" title="Configuración">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div class="profile-chip">
+      <div class="avatar" id="avatar">?</div>
+      <div>
+        <div class="profile-name" id="profileName">—</div>
+        <div class="profile-role">Sesión activa</div>
+      </div>
+    </div>
+    <span class="live-pill bad" id="liveDot">● Reconectando</span>
+    <button class="logout-btn" onclick="logout()">Cerrar sesión</button>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="side-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clientes
+    </div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      Welcome Calls
+    </div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Alertas
+    </div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Reportes
+    </div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 0 0-7 7c0 3 2 5 2 7h10c0-2 2-4 2-7a7 7 0 0 0-7-7Z"/><line x1="9" y1="21" x2="15" y2="21"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+      IA Insights
+    </div>
+    <div class="side-spacer"></div>
+    <div class="side-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Config
+    </div>
+    <div class="side-item" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Salir
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- HERO: HISTÓRICO VS PILOTO -->
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="hero-title">Impacto del piloto — Día 14 de 30</div>
+          <div class="hero-headline">Protegiendo lo que ya vendimos</div>
+        </div>
+        <div class="hero-badge">↓ 37.8% de reducción vs. histórico</div>
+      </div>
+      <div class="race">
+        <div class="race-block">
+          <div class="race-label">Histórico (sin IA)</div>
+          <div class="race-value hist num">18.0%</div>
+          <div class="race-sub">Tasa de cancelación</div>
+        </div>
+        <div class="race-block">
+          <div class="race-label">Con Welcome AI — hoy</div>
+          <div class="race-value now num">11.2%</div>
+          <div class="race-sub">$1.14M USD protegidos</div>
+        </div>
+        <div class="race-block">
+          <div class="race-label">Meta del piloto</div>
+          <div class="race-value goal num">10.0%</div>
+          <div class="race-sub">Objetivo a 30 días</div>
+        </div>
+      </div>
+      <div class="scenario-strip">
+        <div class="scenario"><b>Conservador</b>10–15% de reducción</div>
+        <div class="scenario active"><b>Esperado</b>20–30% de reducción</div>
+        <div class="scenario"><b>Optimizado</b>30–40% de reducción</div>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="msg-err" id="dataError"></div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- CENTRO OPERATIVO -->
+    <div class="op-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Lista Inteligente de Prioridades <span class="badge-count" id="activeCount">0 activos</span></div>
+          <div class="panel-link">Ver todos</div>
+        </div>
+        <div id="clientList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">🧠 Centro de Inteligencia IA</div>
+        </div>
+
+        <div class="ai-priority" id="aiPriority">
+          <div class="ai-priority-label">⚠ Prioridad máxima ahora</div>
+          <div class="ai-summary" id="aiSummaryText"></div>
+          <div class="ai-tags" id="aiTags"></div>
+          <button class="ai-action-btn" id="aiActionBtn">Contactar en menos de 24h →</button>
+        </div>
+
+        <div class="panel-title" style="margin-bottom:8px; font-size:12.5px;">Patrones detectados hoy</div>
+        <div id="patterns"></div>
+      </div>
+    </div>
+
+    <!-- PANEL INFERIOR -->
+    <div class="bottom-grid">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Actividad en Tiempo Real</div></div>
+        <div id="activityList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Distribución del Semáforo</div></div>
+        <div class="bars" id="distBars" style="margin-bottom:26px; padding-top:20px;">
+          <div class="bar" data-k="green" style="height:6%; background:linear-gradient(180deg,var(--green),rgba(34,197,94,0.25));"><span class="bar-count">0</span><span class="bar-label">Verde</span></div>
+          <div class="bar" data-k="yellow" style="height:6%; background:linear-gradient(180deg,var(--yellow),rgba(234,179,8,0.25));"><span class="bar-count">0</span><span class="bar-label">Amarillo</span></div>
+          <div class="bar" data-k="orange" style="height:6%; background:linear-gradient(180deg,var(--orange),rgba(249,115,22,0.25));"><span class="bar-count">0</span><span class="bar-label">Naranja</span></div>
+          <div class="bar" data-k="red" style="height:6%; background:linear-gradient(180deg,var(--red),rgba(239,68,68,0.25));"><span class="bar-count">0</span><span class="bar-label">Rojo</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Alertas Inteligentes</div></div>
+        <div id="alertList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="fullscreen" id="loginScreen">
+  <form class="auth-card" onsubmit="doLogin(event)">
+    <div class="logo-mark">W</div>
+    <h2>Welcome Concierge AI</h2>
+    <p>Inicia sesión para ver el Centro de Inteligencia Comercial.</p>
+    <div class="msg-err" id="loginError"></div>
+    <label for="loginEmail">Usuario</label>
+    <input id="loginEmail" type="text" autocomplete="username" placeholder="Nombre y apellidos" required>
+    <label for="loginPass">Contraseña</label>
+    <input id="loginPass" type="password" autocomplete="current-password" required>
+    <button class="dbtn primary" id="loginBtn" type="submit">Iniciar sesión</button>
+  </form>
+</div>
+
+<!-- AVISO DE CONFIGURACIÓN -->
+<div class="fullscreen" id="configWarn">
+  <div class="auth-card" style="max-width:480px;">
+    <div class="logo-mark">W</div>
+    <h2>Falta configurar Supabase</h2>
+    <p>Abre <b>app/config.js</b> y reemplaza <code>PEGAR_AQUI</code> por la <b>anon key</b> del proyecto (Supabase → Project Settings → API → <i>anon public</i>). Nunca uses la service_role key aquí. Después recarga esta página.</p>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div style="font-size:16px; font-weight:800; font-family:'Manrope',sans-serif;" id="dName">—</div>
+      <div style="font-size:12px; color:var(--text-dim); margin-top:2px;" id="dMeta">—</div>
+    </div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section">
+      <div class="drawer-section-title">Member Health Score</div>
+      <div style="display:flex; align-items:center; gap:16px;">
+        <div class="race-value num" id="dScore" style="font-size:44px;">—</div>
+        <div id="dSemBadge" style="font-size:12px; font-weight:700; padding:6px 12px; border-radius:20px;">—</div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Datos Generales</div>
+      <div class="drawer-grid">
+        <div><div class="drawer-field-label">Sala</div><div class="drawer-field-value" id="dHotel">—</div></div>
+        <div><div class="drawer-field-label">Nivel</div><div class="drawer-field-value" id="dTier">—</div></div>
+        <div><div class="drawer-field-label">Monto</div><div class="drawer-field-value" id="dAmount">—</div></div>
+        <div><div class="drawer-field-label">Vendedor</div><div class="drawer-field-value" id="dSeller">—</div></div>
+        <div><div class="drawer-field-label">Fecha de compra</div><div class="drawer-field-value" id="dDate">—</div></div>
+        <div><div class="drawer-field-label">Gerente</div><div class="drawer-field-value" id="dManager">—</div></div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Resumen IA de la llamada</div>
+      <div class="ai-summary" id="dSummary" style="margin-bottom:0;">—</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Transcripción — momentos clave</div>
+      <div class="drawer-transcript" id="dTranscript">—</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Recomendación de la IA</div>
+      <div class="ai-summary" id="dRecommendation" style="margin-bottom:0;">—</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Seguimiento</div>
+      <select class="f-input" id="fStatus" style="margin-bottom:10px;">
+        <option value="pendiente">Pendiente</option>
+        <option value="en_proceso">En proceso</option>
+        <option value="resuelto">Resuelto</option>
+      </select>
+      <textarea class="f-input" id="fNotes" placeholder="Notas del seguimiento…"></textarea>
+      <div class="msg-err" id="fMsg"></div>
+      <div class="drawer-btn-row">
+        <button class="dbtn primary" id="fSave" onclick="saveFollowup()">Guardar seguimiento</button>
+      </div>
+      <div class="msg-ok" id="fOk">✓ Seguimiento guardado</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Reloj ----------
+function tick(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('dateline').textContent = now.toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+}
+tick(); setInterval(tick,1000);
+
+// ---------- Utilidades ----------
+const $ = id => document.getElementById(id);
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function money(n){ return '$' + Math.round(Number(n)||0).toLocaleString('en-US'); }
+function fmtDate(d){
+  if(!d) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
+  const dt = m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(d);
+  if(isNaN(dt)) return '—';
+  return dt.toLocaleDateString('es-MX',{day:'numeric', month:'short', year:'numeric'});
+}
+function fmtTime(d){
+  const dt = new Date(d);
+  return isNaN(dt) ? '--:--' : dt.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function showMsg(id, text){ const el=$(id); el.textContent=text||''; el.style.display = text ? 'block' : 'none'; }
+
+// ---------- Semáforo ----------
+const semColor = {green:'var(--green)', yellow:'var(--yellow)', orange:'var(--orange)', red:'var(--red)', black:'var(--red)'};
+const semLabel = {green:'Verde', yellow:'Amarillo', orange:'Naranja', red:'Rojo', black:'Crítico Ejecutivo'};
+const levelToSem = {verde:'green', amarillo:'yellow', naranja:'orange', rojo:'red', critico_ejecutivo:'black'};
+function scoreToSem(s){
+  if(s == null) return 'yellow';
+  return s >= 70 ? 'green' : s >= 60 ? 'yellow' : s >= 50 ? 'orange' : 'red';
+}
+
+// ---------- Estado ----------
+let sb = null;            // cliente supabase
+let session = null;
+let clients = [];         // llamadas de hoy, ordenadas por score asc
+let liveChannel = null;
+let reloadTimer = null, refreshTimer = null;
+
+function mapRow(r){
+  const flags = Array.isArray(r.flags) ? r.flags : [];
+  return {
+    id: r.id,
+    name: r.member_name || '(sin nombre)',
+    tier: r.membership_tier || '—',
+    hotel: r.sales_room || '—',
+    amountNum: Number(r.contract_amount) || 0,
+    amount: r.contract_amount != null ? money(r.contract_amount) : '—',
+    seller: r.salesperson || '—',
+    manager: r.sales_manager || '—',
+    date: fmtDate(r.contract_date),
+    score: r.risk_score,
+    sem: levelToSem[r.risk_level] || scoreToSem(r.risk_score),
+    summary: r.call_summary || 'Sin resumen disponible.',
+    transcript: r.transcript || '',
+    recommendation: r.followup_recommendation || 'Sin recomendación.',
+    callStatus: r.call_status,
+    callTime: r.call_datetime,
+    flags,
+    followupStatus: r.followup_status || 'pendiente',
+    followupNotes: r.followup_notes || '',
+  };
+}
+
+// ---------- Carga de datos ----------
+function startOfTodayISO(){
+  const d = new Date(); d.setHours(0,0,0,0); return d.toISOString();
+}
+async function loadData(){
+  const { data, error } = await sb.from('welcome_calls').select('*')
+    .gte('call_datetime', startOfTodayISO())
+    .order('risk_score', { ascending: true, nullsFirst: false });
+  if(error){ showMsg('dataError', 'No se pudieron leer las llamadas: ' + error.message); return; }
+  showMsg('dataError', '');
+  clients = (data||[]).map(mapRow);
+  await renderAll();
+}
+
+// KPIs calculados en el cliente (respaldo y base)
+function computeKpis(){
+  const n = clients.length;
+  const done = clients.filter(c=>c.callStatus==='completada').length;
+  const pend = clients.filter(c=>c.callStatus && c.callStatus!=='completada').length;
+  const scored = clients.filter(c=>c.score!=null);
+  const avg = scored.length ? Math.round(scored.reduce((s,c)=>s+c.score,0)/scored.length) : null;
+  const protectedN = clients.filter(c=>c.sem==='green'||c.sem==='yellow').length;
+  const risky = clients.filter(c=>['orange','red','black'].includes(c.sem));
+  const critical = clients.filter(c=>c.sem==='red'||c.sem==='black').length;
+  const atRisk = risky.reduce((s,c)=>s+c.amountNum,0);
+  const followed = risky.filter(c=>c.followupStatus!=='pendiente').length;
+  return [
+    {key:'ventas', label:'Ventas del día', value:money(clients.reduce((s,c)=>s+c.amountNum,0)), icon:'💰'},
+    {key:'realizadas', label:'Welcome Calls realizadas', value:String(done), icon:'📞'},
+    {key:'pendientes', label:'Welcome Calls pendientes', value:String(pend), icon:'⏳'},
+    {key:'localizados', label:'Clientes localizados', value: n ? `${done}/${n}` : '—', trend: n ? Math.round(done/n*100)+'%' : '', icon:'📍'},
+    {key:'health', label:'Member Health Score prom.', value: avg==null ? '—' : String(avg), icon:'❤'},
+    {key:'protegidas', label:'Ventas protegidas', value:String(protectedN), icon:'🛡'},
+    {key:'criticos', label:'Casos críticos', value:String(critical), icon:'🚨'},
+    {key:'respuesta', label:'Tiempo prom. de respuesta', value:'—', icon:'⚡'},
+    {key:'seguimiento', label:'% de seguimiento realizado', value: risky.length ? Math.round(followed/risky.length*100)+'%' : '—', icon:'✅'},
+    {key:'riesgo', label:'Ingreso potencial en riesgo', value:money(atRisk), icon:'⚠'},
+  ];
+}
+
+// Nombres de columna posibles en la vista welcome_calls_kpis_hoy (se ajustan al esquema final)
+const VIEW_COLS = {
+  ventas:['ventas_dia','ventas_del_dia','ventas_hoy','total_ventas','sales_total'],
+  realizadas:['llamadas_hechas','calls_realizadas','llamadas_realizadas','calls_completadas','completed_calls'],
+  pendientes:['pendientes','calls_pendientes','llamadas_pendientes','pending_calls'],
+  health:['score_promedio','health_score_prom','health_score_promedio','avg_risk_score','risk_score_prom'],
+  protegidas:['ventas_protegidas','protected_sales'],
+  criticos:['casos_criticos','critical_cases'],
+  riesgo:['ingreso_en_riesgo','ingreso_riesgo','revenue_at_risk'],
+  seguimiento:['pct_seguimiento','seguimiento_pct'],
+};
+async function getKpis(){
+  const base = computeKpis();
+  try{
+    const { data, error } = await sb.from('welcome_calls_kpis_hoy').select('*').limit(1);
+    if(error || !data || !data.length) throw (error || new Error('vista vacía'));
+    const row = data[0];
+    base.forEach(k=>{
+      const cands = VIEW_COLS[k.key]; if(!cands) return;
+      const col = cands.find(c=>row[c] != null); if(!col) return;
+      const v = row[col];
+      k.value = (k.key==='ventas'||k.key==='riesgo') ? money(v) : (k.key==='seguimiento' ? v+'%' : String(v));
+    });
+  }catch(e){
+    console.info('Vista welcome_calls_kpis_hoy no disponible; KPIs calculados en el cliente.', e && e.message);
+  }
+  return base;
+}
+
+// ---------- Render ----------
+async function renderAll(){
+  renderKpis(await getKpis());
+  renderClients();
+  renderInsights();
+  renderTicker();
+  renderDistribution();
+  renderActivity();
+  renderAlerts();
+}
+
+function renderKpis(kpis){
+  const grid = $('kpiGrid'); grid.innerHTML = '';
+  kpis.forEach(k=>{
+    const el = document.createElement('div');
+    el.className='kpi-card';
+    el.innerHTML = `
+      <div class="kpi-top">
+        <div class="kpi-icon">${k.icon}</div>
+        <div class="kpi-trend" style="color:var(--text-faint)">${esc(k.trend||'hoy')}</div>
+      </div>
+      <div class="kpi-value num">${esc(k.value)}</div>
+      <div class="kpi-label">${esc(k.label)}</div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderClients(){
+  const list = $('clientList'); list.innerHTML = '';
+  $('activeCount').textContent = `${clients.length} activos`;
+  if(!clients.length){
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Sin llamadas registradas hoy.</div></div>';
+    return;
+  }
+  clients.forEach(c=>{
+    const el = document.createElement('div');
+    el.className='client-card';
+    el.onclick = ()=>openDrawer(c.id);
+    el.innerHTML = `
+      <div class="semaforo sem-${c.sem}"></div>
+      <div class="client-info">
+        <div class="client-row1"><span class="client-name">${esc(c.name)}</span><span class="client-tier">${esc(c.tier)}</span></div>
+        <div class="client-meta">${esc(c.hotel)} · ${esc(c.amount)} · Vendedor: ${esc(c.seller)}</div>
+      </div>
+      <div class="client-right">
+        <div class="client-score" style="color:${semColor[c.sem]}">${c.score==null?'—':c.score}</div>
+        <div class="client-time">${esc(c.date)}</div>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function renderInsights(){
+  const top = clients.find(c=>c.sem==='black') || clients.find(c=>c.sem==='red');
+  const box = $('aiPriority');
+  if(top){
+    box.style.display='';
+    $('aiSummaryText').textContent = top.summary;
+    const tags = (top.flags||[]).slice(0,2).map(f=>f.topic||f.signal).filter(Boolean);
+    if(top.amountNum) tags.push('Contrato ' + money(top.amountNum) + ' USD');
+    $('aiTags').innerHTML = tags.map(t=>`<span class="ai-tag">${esc(t)}</span>`).join('');
+    $('aiActionBtn').onclick = ()=>openDrawer(top.id);
+  } else {
+    box.style.display='none';
+  }
+  const items = [];
+  const nCrit = clients.filter(c=>c.sem==='red'||c.sem==='black').length;
+  if(nCrit) items.push({c:'var(--red)', t:`<b>${nCrit} caso${nCrit>1?'s':''}</b> en rojo o crítico ejecutivo hoy.`});
+  const bySeller = {};
+  clients.filter(c=>['orange','red','black'].includes(c.sem)).forEach(c=>{ bySeller[c.seller]=(bySeller[c.seller]||0)+1; });
+  const worst = Object.entries(bySeller).sort((a,b)=>b[1]-a[1])[0];
+  if(worst && worst[1]>1) items.push({c:'var(--orange)', t:`El vendedor <b>${esc(worst[0])}</b> acumula ${worst[1]} casos naranja/rojo hoy.`});
+  if(clients.length){
+    const pct = Math.round(clients.filter(c=>c.sem==='green').length/clients.length*100);
+    items.push({c:'var(--green)', t:`<b>${pct}%</b> de los socios contactados hoy muestran confianza alta.`});
+  }
+  $('patterns').innerHTML = items.length ? items.map(i=>`
+    <div class="insight-item"><div class="insight-dot" style="background:${i.c}"></div><div class="insight-text">${i.t}</div></div>`).join('')
+    : '<div class="insight-text">Sin patrones detectados todavía.</div>';
+}
+
+function renderTicker(){
+  const track = $('tickerTrack'); track.innerHTML='';
+  const icon = {black:'🔴', red:'🔴', orange:'🟠', yellow:'🟡', green:'🟢'};
+  let items = clients.filter(c=>c.sem==='black'||c.sem==='red'||c.sem==='orange').slice(0,6)
+    .map(c=>({icon:icon[c.sem], text:`${c.name} — ${semLabel[c.sem]}: ${c.recommendation}`}));
+  if(!items.length) items = [{icon:'🟢', text: clients.length ? 'Sin casos urgentes por ahora.' : 'Esperando las primeras llamadas del día.'}];
+  [...items,...items].forEach(t=>{
+    const el = document.createElement('div');
+    el.className='ticker-item';
+    el.innerHTML = `<span>${t.icon}</span><span>${esc(t.text)}</span>`;
+    track.appendChild(el);
+  });
+}
+
+function renderDistribution(){
+  const counts = {green:0, yellow:0, orange:0, red:0};
+  clients.forEach(c=>{ counts[c.sem==='black'?'red':c.sem]++; });
+  const max = Math.max(1, ...Object.values(counts));
+  document.querySelectorAll('#distBars .bar').forEach(b=>{
+    const k = b.dataset.k;
+    b.style.height = Math.max(6, counts[k]/max*100) + '%';
+    b.querySelector('.bar-count').textContent = counts[k];
+  });
+}
+
+function renderActivity(){
+  const list = $('activityList'); list.innerHTML='';
+  const recent = [...clients].filter(c=>c.callTime).sort((a,b)=>new Date(b.callTime)-new Date(a.callTime)).slice(0,6);
+  if(!recent.length){ list.innerHTML='<div class="empty-text">Sin actividad hoy.</div>'; return; }
+  recent.forEach(c=>{
+    const el = document.createElement('div');
+    el.className='activity-item';
+    el.innerHTML = `<div class="activity-time">${fmtTime(c.callTime)}</div><div class="activity-dot" style="background:${semColor[c.sem]}"></div><div>Welcome Call ${esc(c.callStatus||'registrada')} — ${esc(c.name)} (${semLabel[c.sem]}).</div>`;
+    list.appendChild(el);
+  });
+}
+
+function renderAlerts(){
+  const list = $('alertList'); list.innerHTML='';
+  const rows = [];
+  clients.forEach(c=>{
+    if(c.followupStatus==='resuelto') return;
+    if(c.sem==='black'||c.sem==='red') rows.push({c:'var(--red)', label:'Riesgo Crítico', text:`${c.name} — contactar ya`});
+    else if(c.sem==='orange') rows.push({c:'var(--orange)', label:'Atención Hoy', text:`${c.name} — refuerzo pendiente`});
+    else if(c.sem==='yellow' && c.followupStatus==='pendiente') rows.push({c:'var(--yellow)', label:'Seguimiento Pendiente', text:c.name});
+  });
+  const resolved = clients.filter(c=>c.followupStatus==='resuelto').slice(0,2);
+  resolved.forEach(c=>rows.push({c:'var(--green)', label:'Caso Resuelto', text:c.name}));
+  if(!rows.length){ list.innerHTML='<div class="empty-text">Sin alertas activas.</div>'; return; }
+  rows.slice(0,8).forEach(a=>{
+    const el = document.createElement('div');
+    el.className='alert-row';
+    el.innerHTML = `<div class="alert-pill" style="background:${a.c}"></div><div><b style="color:${a.c}">${esc(a.label)}</b> — ${esc(a.text)}</div>`;
+    list.appendChild(el);
+  });
+}
+
+// ---------- Drawer ----------
+let openId = null;
+function buildTranscript(c){
+  let html = esc(c.transcript);
+  (c.flags||[]).forEach(f=>{
+    if(!f || !f.quote) return;
+    const q = esc(f.quote);
+    if(q && html.includes(q)) html = html.split(q).join(`<span class="risk">${q}</span>`);
+  });
+  if(!html) html = 'Sin transcripción.';
+  return html.replace(/\n/g,'<br>');
+}
+function openDrawer(id){
+  const c = clients.find(x=>x.id===id); if(!c) return;
+  openId = id;
+  $('dName').textContent = c.name;
+  $('dMeta').textContent = `${c.tier} · ${c.hotel}`;
+  $('dScore').textContent = c.score==null ? '—' : c.score;
+  $('dScore').style.color = semColor[c.sem];
+  const badge = $('dSemBadge');
+  badge.textContent = semLabel[c.sem];
+  badge.style.background = c.sem==='black' ? 'rgba(239,68,68,0.15)' : `${semColor[c.sem]}22`;
+  badge.style.color = semColor[c.sem];
+  badge.style.border = `1px solid ${semColor[c.sem]}55`;
+  $('dHotel').textContent = c.hotel;
+  $('dTier').textContent = c.tier;
+  $('dAmount').textContent = c.amount + ' USD';
+  $('dSeller').textContent = c.seller;
+  $('dDate').textContent = c.date;
+  $('dManager').textContent = c.manager;
+  $('dSummary').textContent = c.summary;
+  $('dTranscript').innerHTML = buildTranscript(c);
+  $('dRecommendation').textContent = c.recommendation;
+  $('fStatus').value = c.followupStatus;
+  $('fNotes').value = c.followupNotes;
+  showMsg('fMsg','');
+  $('drawer').classList.add('open');
+  $('overlay').classList.add('open');
+}
+function closeDrawer(){
+  openId = null;
+  $('drawer').classList.remove('open');
+  $('overlay').classList.remove('open');
+}
+async function saveFollowup(){
+  const c = clients.find(x=>x.id===openId); if(!c) return;
+  const btn = $('fSave'); btn.disabled = true; btn.textContent = 'Guardando…';
+  const status = $('fStatus').value, notes = $('fNotes').value.trim();
+  const { data, error } = await sb.from('welcome_calls').update({
+    followup_status: status,
+    followup_notes: notes || null,
+    followup_by: session && session.user ? session.user.email : null,
+    followup_at: new Date().toISOString(),
+  }).eq('id', c.id).select('id');
+  btn.disabled = false; btn.textContent = 'Guardar seguimiento';
+  if(error){ showMsg('fMsg','Error al guardar: ' + error.message); return; }
+  if(!data || !data.length){ showMsg('fMsg','No se guardó: tu usuario no tiene permiso de actualizar (revisa RLS).'); return; }
+  c.followupStatus = status; c.followupNotes = notes;
+  showMsg('fMsg','');
+  const ok = $('fOk'); ok.style.display='block'; setTimeout(()=>ok.style.display='none', 2500);
+  renderAlerts(); renderKpis(await getKpis());
+}
+
+// ---------- Auth ----------
+function showLogin(msg){
+  document.body.classList.remove('authed');
+  $('loginScreen').style.display='flex';
+  showMsg('loginError', msg||'');
+}
+async function onSession(s){
+  session = s;
+  if(!s){
+    clients = []; closeDrawer(); showLogin();
+    stopLive(); clearInterval(refreshTimer); refreshTimer = null;
+    return;
+  }
+  $('loginScreen').style.display='none';
+  document.body.classList.add('authed');
+  const email = s.user.email || '';
+  $('profileName').textContent = email;
+  $('avatar').textContent = (email[0]||'?').toUpperCase();
+  await loadData();
+  if(!refreshTimer) refreshTimer = setInterval(loadData, 60000);
+  if(!liveChannel){
+    liveChannel = sb.channel('welcome_calls_live')
+      .on('postgres_changes', { event:'*', schema:'public', table:'welcome_calls' }, ()=>{
+        clearTimeout(reloadTimer); reloadTimer = setTimeout(loadData, 1000);
+      }).subscribe(st=>{ setLive(st === 'SUBSCRIBED'); });
+  }
+}
+function userToEmail(u){
+  const n = String(u||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+  if(n === 'jose luis rivas') return 'joseluis@welcomeai.demo';
+  return null;
+}
+function setLive(ok){
+  const el = $('liveDot'); if(!el) return;
+  el.className = 'live-pill ' + (ok ? 'ok' : 'bad');
+  el.textContent = ok ? '● En vivo' : '● Reconectando';
+}
+function stopLive(){ if(liveChannel){ sb.removeChannel(liveChannel); liveChannel = null; } clearTimeout(reloadTimer); setLive(false); }
+async function doLogin(ev){
+  ev.preventDefault();
+  const email = userToEmail($('loginEmail').value);
+  if(!email){ showMsg('loginError','Usuario no reconocido. Escribe tu nombre completo.'); return; }
+  const btn = $('loginBtn'); btn.disabled = true; btn.textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email, password: $('loginPass').value });
+  btn.disabled = false; btn.textContent = 'Iniciar sesión';
+  if(error) showMsg('loginError', /invalid login credentials/i.test(error.message) ? 'Usuario o contraseña incorrectos.' : 'No se pudo iniciar sesión: ' + error.message);
+}
+async function logout(){ await sb.auth.signOut(); }
+
+// ---------- Arranque ----------
+function boot(){
+  const missing = typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined'
+    || !SUPABASE_URL || !SUPABASE_ANON_KEY || /PEGAR_AQUI/.test(SUPABASE_ANON_KEY) || /PEGAR_AQUI/.test(SUPABASE_URL);
+  if(missing){ $('configWarn').style.display='flex'; return; }
+  if(!window.supabase || !window.supabase.createClient){
+    showLogin('No se pudo cargar supabase-js (revisa tu conexión).'); return;
+  }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((event, s)=>{
+    // diferido para no bloquear el callback de auth con llamadas a la API
+    setTimeout(()=>{ if(event==='INITIAL_SESSION' || event==='SIGNED_IN' || event==='SIGNED_OUT') onSession(s); }, 0);
+  });
+}
+boot();
+</script>
+</body>
+</html>

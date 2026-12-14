@@ -1,0 +1,9 @@
+_zip_files/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*service_role*
+.claude/
