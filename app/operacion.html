@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operación — Escanear y premanifiesto</title>
+<style>
+  :root{
+    --bg:#0B0A08; --panel:#161210; --card:#1E1815; --card-2:#241D18; --border:#332920;
+    --gold:#E3A542; --gold-dim:#8A6A34; --green:#3FC77E; --green-dim:#1F5B3C;
+    --red:#E5545A; --red-dim:#4A2325; --teal:#3FB8C7; --purple:#A88AE0;
+    --text:#F3ECE2; --muted:#9A8F82; --muted-2:#6E645A;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;}
+  button,select,input{font:inherit;}
+  .wrap{max-width:720px;margin:0 auto;min-height:100vh;padding-bottom:90px;}
+  .num{font-variant-numeric:tabular-nums;}
+  .header{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .title{font-size:19px;font-weight:800;letter-spacing:-.01em;}
+  .title span{color:var(--gold);}
+  .session-line{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all;}
+  .session-line b{color:var(--text);}
+  .hbtns{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;}
+  .ghost-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+  .ghost-btn:disabled{opacity:.5;}
+  .live-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #332920;white-space:nowrap;}
+  .live-pill.ok{color:#3FC77E;border-color:#1F5B3C;} .live-pill.bad{color:#E3A542;border-color:#8A6A34;}
+  .seg{display:flex;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:3px;}
+  .seg button{background:none;border:none;color:var(--muted);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .seg button.active{background:var(--gold);color:#1A1408;}
+  .sel{background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:10px;font-size:13px;min-width:0;max-width:100%;}
+  .filters{padding:12px 18px 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .updated{font-size:11px;color:var(--muted-2);padding:6px 18px 0;}
+  .msg-err{display:none;background:rgba(229,84,90,.12);border:1px solid rgba(229,84,90,.35);color:#ffb3b6;border-radius:10px;padding:9px 12px;font-size:12px;margin:12px 18px 0;line-height:1.45;}
+  .empty-state{text-align:center;padding:34px 18px;color:var(--muted);font-size:13px;line-height:1.55;background:var(--card);border:1px dashed var(--border);border-radius:14px;margin:12px 18px 0;}
+  .empty-state .ic{font-size:28px;margin-bottom:6px;}
+  .mbox{background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;text-align:center;min-width:0;}
+  .mbox .ml{font-size:9px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.03em;font-weight:700;}
+  .mbox .mv{font-size:18px;font-weight:800;margin-top:2px;}
+
+  .chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;}
+  .chip.invitada{background:#2A2521;color:var(--muted);}
+  .chip.confirmada{background:rgba(63,184,199,.15);color:var(--teal);}
+  .chip.llego_restaurante{background:rgba(227,165,66,.15);color:var(--gold);}
+  .chip.llego_sala{background:var(--green-dim);color:var(--green);}
+  .chip.no_show{background:var(--red-dim);color:#ff8a8f;}
+  .chip.cancelada{background:#2A2521;color:var(--muted-2);text-decoration:line-through;}
+
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--border);display:flex;z-index:30;}
+  .nav-item{flex:1;text-align:center;padding:10px 4px 12px;font-size:11px;font-weight:700;color:var(--muted-2);cursor:pointer;background:none;border:none;max-width:360px;}
+  .nav-item .ic{font-size:20px;display:block;margin-bottom:2px;}
+  .nav-item.active{color:var(--gold);}
+  .tab-panel{display:none;} .tab-panel.active{display:block;}
+
+  body:not(.authed) .wrap, body:not(.authed) .bottom-nav{display:none;}
+  .fullscreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;}
+  .auth-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:32px 28px;}
+  .auth-card h2{font-size:20px;font-weight:800;margin:18px 0 4px;}
+  .auth-card p{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 18px;}
+  .auth-card label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+  .auth-card input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:13px;margin-bottom:14px;outline:none;}
+  .auth-card input:focus{border-color:var(--gold);}
+  .auth-card .msg-err{margin:0 0 14px;}
+  .primary-btn{width:100%;background:var(--gold);color:#1A1408;border:none;border-radius:10px;padding:12px;font-size:13px;font-weight:800;cursor:pointer;}
+  .primary-btn:disabled{opacity:.6;}
+  .logo-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b9772a);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#1A1408;}
+
+  .stage-seg{margin:14px 18px 0;}
+  .stage-seg button{flex:1;padding:12px 8px;font-size:14px;}
+  .scan-card{margin:14px 18px 0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;}
+  .scan-card label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+  .scan-card input[type=text]{width:100%;background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:13px 12px;color:var(--text);font-size:15px;outline:none;margin-bottom:10px;}
+  .scan-card input:focus{border-color:var(--gold);}
+  .btn-row{display:flex;gap:8px;} .btn-row>*{flex:1;}
+  .alt-btn{background:var(--card-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px;font-size:13px;font-weight:800;cursor:pointer;}
+  .video-box{display:none;margin-top:12px;position:relative;border-radius:12px;overflow:hidden;background:#000;}
+  .video-box video{width:100%;display:block;max-height:320px;object-fit:cover;}
+  .video-box .frame{position:absolute;inset:18%;border:2px solid var(--gold);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none;}
+  .result{display:none;margin:14px 18px 0;border-radius:18px;padding:22px 18px;text-align:center;border:2px solid;}
+  .result.ok{background:rgba(63,199,126,.14);border-color:var(--green);} .result.bad{background:rgba(229,84,90,.14);border-color:var(--red);}
+  .result .big{font-size:46px;line-height:1;} .result .msg{font-size:20px;font-weight:800;margin-top:10px;overflow-wrap:anywhere;}
+  .result.ok .msg{color:var(--green);} .result.bad .msg{color:#ff8a8f;}
+  .result .who{font-size:13px;margin-top:10px;line-height:1.7;} .result .who span{color:var(--muted);}
+
+  .room-card{margin:14px 18px 0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;border-top:3px solid var(--gold);}
+  .room-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+  .room-name{font-size:16px;font-weight:800;}
+  .sent-ok{font-size:11.5px;color:var(--green);margin-top:3px;} .sent-pend{font-size:11.5px;color:var(--gold);margin-top:3px;font-weight:700;}
+  .cnt-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px;}
+  .send-btn{width:auto;padding:10px 14px;font-size:12px;flex:none;}
+  .prow{border-top:1px solid var(--border);padding:10px 0;}
+  .prow .l1{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .prow .nm{font-weight:700;font-size:14px;overflow-wrap:anywhere;}
+  .prow .l2{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:3px 12px;} .prow .l2 b{color:var(--text);font-weight:600;}
+  .note-in{flex:1;min-width:150px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:10px;font-size:13px;outline:none;}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--card-2);border:1px solid var(--gold-dim);padding:10px 16px;border-radius:12px;font-size:13px;z-index:90;display:none;max-width:90%;text-align:center;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">OPERACIÓN <span>DEL DÍA</span></div>
+      <div class="session-line" id="sessionLine">—</div>
+    </div>
+    <div class="hbtns">
+      <span class="live-pill bad" id="liveDot">● Reconectando</span>
+      <button class="ghost-btn" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <div class="msg-err" id="dataError"></div>
+
+  <!-- ESCANEAR -->
+  <div class="tab-panel active" id="tab-scan">
+    <div class="seg stage-seg" id="stageSeg">
+      <button data-s="restaurante">🍽️ Restaurante</button>
+      <button data-s="sala">🏨 Sala</button>
+    </div>
+    <div class="scan-card">
+      <label for="tokenIn">Token del QR (pega o escribe)</label>
+      <input id="tokenIn" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ej. 7f3a9c…">
+      <div class="btn-row">
+        <button class="primary-btn" id="regBtn" onclick="submitToken()">Registrar llegada</button>
+        <button class="alt-btn" id="camBtn" onclick="toggleCamera()">📷 Escanear QR</button>
+      </div>
+      <div class="video-box" id="videoBox"><video id="video" playsinline muted></video><div class="frame"></div></div>
+      <canvas id="canvas" style="display:none"></canvas>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <!-- PREMANIFIESTO -->
+  <div class="tab-panel" id="tab-pre">
+    <div class="filters">
+      <input class="sel" type="date" id="dateIn" aria-label="Fecha">
+      <select class="sel" id="roomSel" aria-label="Sala"></select>
+      <input class="note-in" id="noteIn" type="text" placeholder="Nota para el envío (opcional)" style="display:none">
+    </div>
+    <div class="updated" id="updated"></div>
+    <div id="preBody"></div>
+  </div>
+</div>
+
+<div class="bottom-nav" id="nav">
+  <button class="nav-item active" data-tab="scan"><span class="ic">📷</span>Escanear / Registrar</button>
+  <button class="nav-item" data-tab="pre"><span class="ic">📋</span>Premanifiesto</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="fullscreen" id="loginScreen">
+  <form class="auth-card" onsubmit="doLogin(event)">
+    <div class="logo-mark">W</div>
+    <h2>Operación del día</h2>
+    <p>Inicia sesión para registrar llegadas y ver el premanifiesto.</p>
+    <div class="msg-err" id="loginError"></div>
+    <label for="loginEmail">Usuario</label>
+    <input id="loginEmail" type="text" autocomplete="username" placeholder="Nombre y apellidos" required>
+    <label for="loginPass">Contraseña</label>
+    <input id="loginPass" type="password" autocomplete="current-password" required>
+    <button class="primary-btn" id="loginBtn" type="submit">Iniciar sesión</button>
+  </form>
+</div>
+<div class="fullscreen" id="configWarn">
+  <div class="auth-card" style="max-width:480px;">
+    <div class="logo-mark">W</div>
+    <h2>Falta configurar Supabase</h2>
+    <p>Abre <b>app/config.js</b> y reemplaza <code>PEGAR_AQUI</code> por la <b>llave publicable</b> del proyecto. Nunca uses la service_role key aquí.</p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function showMsg(id, text){ const el=$(id); el.textContent=text||''; el.style.display = text ? 'block' : 'none'; }
+const STATUS_LABEL = {invitada:'Invitada', confirmada:'Confirmada', llego_restaurante:'En restaurante', llego_sala:'En sala', no_show:'No-show', cancelada:'Cancelada'};
+const SEND_ROLES = ['gerente_marketing_hotel','admin','direccion_marketing'];
+const SCAN_ROLES = ['hostess','gerente_marketing_hotel','admin'];
+
+let sb = null, session = null, profile = null, liveChannel = null, reloadTimer = null, refreshTimer = null, loadSeq = 0;
+let rows = [], statusRows = [], stage = 'sala', tab = 'scan', roomFilter = '';
+let stream = null, scanning = false, detector = null, busy = false;
+
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtTime(d){ if(!d) return '—'; const dt=new Date(d); return isNaN(dt)?'—':dt.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false}); }
+function last4(p){ const d=String(p||'').replace(/\D/g,''); return d ? '••• '+d.slice(-4) : '—'; }
+function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',3500); }
+const canSend = () => profile && SEND_ROLES.includes(profile.role);
+const canScan = () => profile && SCAN_ROLES.includes(profile.role);
+
+// ---------- Escanear / registrar ----------
+function setStage(s){ stage = s; document.querySelectorAll('#stageSeg button').forEach(b=>b.classList.toggle('active', b.dataset.s===s)); }
+document.querySelectorAll('#stageSeg button').forEach(b=>b.onclick=()=>setStage(b.dataset.s));
+
+function extractToken(raw){
+  let t = String(raw||'').trim();
+  try{ const u = new URL(t); t = u.searchParams.get('t') || u.searchParams.get('token') || u.searchParams.get('qr') || u.hash.replace(/^#/,'') || u.pathname.split('/').filter(Boolean).pop() || t; }catch(e){}
+  return t.trim();
+}
+function showResult(ok, data){
+  const el = $('result'); el.className = 'result ' + (ok ? 'ok' : 'bad'); el.style.display = 'block';
+  const who = ok && data ? `<div class="who">
+      ${data.guest_name?'<div><span>Pareja:</span> <b>'+esc(data.guest_name)+'</b></div>':''}
+      ${data.opc_name?'<div><span>OPC:</span> <b>'+esc(data.opc_name)+'</b></div>':''}
+      ${data.origin_hotel?'<div><span>Hotel de origen:</span> <b>'+esc(data.origin_hotel)+'</b></div>':''}
+      ${data.room_hotel?'<div><span>Sala:</span> <b>'+esc(data.room_hotel)+'</b></div>':''}
+      ${data.status?'<div><span class="chip '+esc(data.status)+'">'+esc(STATUS_LABEL[data.status]||data.status)+'</span></div>':''}</div>` : '';
+  el.innerHTML = `<div class="big">${ok?'✅':'⛔'}</div><div class="msg">${esc((data&&data.message)||(ok?'Llegada registrada':'No se pudo registrar'))}</div>${who}`;
+  if(navigator.vibrate) try{ navigator.vibrate(ok?80:[120,60,120]); }catch(e){}
+}
+async function submitToken(raw){
+  const token = extractToken(raw != null && typeof raw === 'string' ? raw : $('tokenIn').value);
+  if(!token){ showResult(false,{message:'Escribe o escanea un token.'}); return; }
+  if(busy) return; busy = true; $('regBtn').disabled = true;
+  try{
+    const { data, error } = await sb.rpc('mkt_checkin_by_qr', { p_qr_token: token, p_stage: stage });
+    if(error) showResult(false,{message:error.message||'Error al registrar'});
+    else { const d = data || {}; showResult(d.ok === true, d); if(d.ok===true) $('tokenIn').value=''; }
+  }catch(e){ showResult(false,{message:'Error de red: '+(e&&e.message||e)}); }
+  busy = false; $('regBtn').disabled = false;
+  scheduleReload();
+}
+$('tokenIn').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submitToken(); } });
+
+function loadJsQR(){
+  return new Promise((res,rej)=>{
+    if(window.jsQR) return res();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    s.onload = ()=>res(); s.onerror = ()=>rej(new Error('No se pudo cargar el lector QR'));
+    document.head.appendChild(s);
+  });
+}
+async function toggleCamera(){
+  if(scanning){ stopCamera(); return; }
+  try{
+    if('BarcodeDetector' in window){ detector = new BarcodeDetector({formats:['qr_code']}); }
+    else { await loadJsQR(); detector = null; }
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
+  }catch(e){ showResult(false,{message:'No se pudo abrir la cámara: '+(e&&e.message||e)+'. Pega el token a mano.'}); return; }
+  const v = $('video'); v.srcObject = stream; await v.play().catch(()=>{});
+  $('videoBox').style.display = 'block'; $('camBtn').textContent = '✖ Cerrar cámara'; scanning = true;
+  scanLoop();
+}
+function stopCamera(){
+  scanning = false;
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+  $('videoBox').style.display = 'none'; $('camBtn').textContent = '📷 Escanear QR';
+}
+async function scanLoop(){
+  if(!scanning) return;
+  const v = $('video');
+  try{
+    if(v.readyState >= 2 && !busy){
+      let text = null;
+      if(detector){ const codes = await detector.detect(v); if(codes.length) text = codes[0].rawValue; }
+      else if(window.jsQR){
+        const c = $('canvas'), w = v.videoWidth, h = v.videoHeight;
+        if(w && h){ c.width = w; c.height = h; const cx = c.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,0,0,w,h);
+          const r = jsQR(cx.getImageData(0,0,w,h).data, w, h); if(r) text = r.data; }
+      }
+      if(text){ $('tokenIn').value = extractToken(text); stopCamera(); await submitToken(text); return; }
+    }
+  }catch(e){}
+  setTimeout(scanLoop, 250);
+}
+
+// ---------- Premanifiesto ----------
+async function fetchAll(table, build){
+  const out = []; const size = 1000;
+  for(let from=0; from<20000; from+=size){
+    const { data, error } = await build(sb.from(table).select('*')).range(from, from+size-1);
+    if(error) throw error;
+    out.push(...(data||[]));
+    if(!data || data.length<size) break;
+  }
+  return out;
+}
+async function loadData(){
+  if(!sb || !session || !profile) return;
+  const seq = ++loadSeq, date = $('dateIn').value;
+  try{
+    const [r, s] = await Promise.all([
+      fetchAll('mkt_premanifest', q=>q.eq('tour_date', date)),
+      fetchAll('mkt_premanifest_status', q=>q.eq('tour_date', date)).catch(()=>[]),
+    ]);
+    if(seq!==loadSeq) return;
+    rows = r; statusRows = s; showMsg('dataError','');
+  }catch(e){
+    if(seq!==loadSeq) return;
+    showMsg('dataError','No se pudo leer el premanifiesto: '+(e&&e.message||e)); return;
+  }
+  $('updated').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+  renderPre();
+}
+function scheduleReload(){ clearTimeout(reloadTimer); reloadTimer = setTimeout(loadData, 1000); }
+
+function counts(list){
+  const c = {esp:0, rest:0, sala:0, nos:0};
+  list.forEach(r=>{
+    if(r.status!=='cancelada') c.esp++;
+    if(r.status==='llego_restaurante') c.rest++;
+    if(r.status==='llego_sala') c.sala++;
+    if(r.status==='no_show') c.nos++;
+  });
+  return c;
+}
+function renderRoomOptions(){
+  const m = new Map();
+  rows.forEach(r=>m.set(r.room_hotel_id, r.room_name));
+  statusRows.forEach(r=>{ if(!m.has(r.room_hotel_id)) m.set(r.room_hotel_id, r.room_name); });
+  const opts = [...m].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'es'));
+  if(roomFilter && !m.has(roomFilter)) roomFilter = '';
+  $('roomSel').style.display = opts.length>1 ? '' : 'none';
+  $('roomSel').innerHTML = '<option value="">Todas las salas</option>' + opts.map(o=>`<option value="${esc(o[0])}"${o[0]===roomFilter?' selected':''}>${esc(o[1])}</option>`).join('');
+}
+function renderPre(){
+  renderRoomOptions();
+  $('noteIn').style.display = canSend() ? '' : 'none';
+  const groups = new Map();
+  rows.forEach(r=>{ if(roomFilter && r.room_hotel_id!==roomFilter) return; if(!groups.has(r.room_hotel_id)) groups.set(r.room_hotel_id, {id:r.room_hotel_id, name:r.room_name, list:[]}); groups.get(r.room_hotel_id).list.push(r); });
+  statusRows.forEach(s=>{ if(roomFilter && s.room_hotel_id!==roomFilter) return; if(!groups.has(s.room_hotel_id)) groups.set(s.room_hotel_id, {id:s.room_hotel_id, name:s.room_name, list:[]}); });
+  const gs = [...groups.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));
+  if(!gs.length){ $('preBody').innerHTML = '<div class="empty-state"><div class="ic">📭</div>No hay parejas esperadas para esta fecha.</div>'; return; }
+  const order = {llego_sala:0, llego_restaurante:1, confirmada:2, invitada:3, no_show:4, cancelada:5};
+  $('preBody').innerHTML = gs.map(g=>{
+    const c = counts(g.list), st = statusRows.find(s=>s.room_hotel_id===g.id);
+    const sent = st && st.last_sent_at;
+    const sentHtml = sent ? `<div class="sent-ok">✔ Enviado a las ${esc(fmtTime(st.last_sent_at))}${st.sent_by?' por '+esc(st.sent_by):''}</div>` : '<div class="sent-pend">Pendiente de enviar</div>';
+    const btn = canSend() ? `<button class="primary-btn send-btn" onclick="sendPre('${esc(g.id)}',this)">${sent?'Reenviar':'Enviar premanifiesto'}</button>` : '';
+    const list = [...g.list].sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || String(a.guest_name).localeCompare(String(b.guest_name),'es'));
+    const body = list.map(r=>{
+      const st2 = STATUS_LABEL[r.status] ? r.status : 'invitada';
+      return `<div class="prow"><div class="l1"><div class="nm">${esc(r.guest_name||'(sin nombre)')}</div><span class="chip ${st2}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
+        <div class="l2"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>
+        <div>Tel: <b class="num">${esc(last4(r.guest_phone))}</b></div>
+        <div>Restaurante: <b class="num">${esc(fmtTime(r.restaurant_checkin_at))}</b></div><div>Sala: <b class="num">${esc(fmtTime(r.hostess_checkin_at))}</b></div></div></div>`;
+    }).join('') || '<div class="prow" style="color:var(--muted);font-size:12.5px">Sin parejas para esta sala.</div>';
+    return `<div class="room-card"><div class="room-top"><div><div class="room-name">${esc(g.name||'Sala')}</div>${sentHtml}</div>${btn}</div>
+      <div class="cnt-row">
+        <div class="mbox"><div class="ml">Esperadas</div><div class="mv num">${c.esp}</div></div>
+        <div class="mbox"><div class="ml">Restaurante</div><div class="mv num" style="color:var(--gold)">${c.rest}</div></div>
+        <div class="mbox"><div class="ml">En sala</div><div class="mv num" style="color:var(--green)">${c.sala}</div></div>
+        <div class="mbox"><div class="ml">No-show</div><div class="mv num" style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</div></div></div>${body}</div>`;
+  }).join('');
+}
+async function sendPre(roomId, btn){
+  btn.disabled = true;
+  const note = $('noteIn').value.trim();
+  try{
+    const { data, error } = await sb.rpc('mkt_send_premanifest', { p_room_hotel_id: roomId, p_tour_date: $('dateIn').value, p_note: note || null });
+    if(error) toast('No se pudo enviar: '+error.message);
+    else if(data && data.ok===false) toast(data.message||'No se pudo enviar');
+    else { toast((data&&data.message)||'Premanifiesto registrado'); $('noteIn').value=''; }
+  }catch(e){ toast('Error: '+(e&&e.message||e)); }
+  btn.disabled = false; loadData();
+}
+$('dateIn').onchange = ()=>{ if($('dateIn').value) loadData(); };
+$('roomSel').onchange = e=>{ roomFilter = e.target.value; renderPre(); };
+
+// ---------- Tabs ----------
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.tab===t));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+t));
+  if(t!=='scan') stopCamera();
+}
+document.querySelectorAll('.nav-item').forEach(i=>i.onclick=()=>setTab(i.dataset.tab));
+
+// ---------- Auth ----------
+const ROLE_LABEL = {hostess:'Hostess', gerente_marketing_hotel:'Gerente de marketing', direccion_marketing:'Dirección de marketing', admin:'Administración'};
+function showLogin(msg){ document.body.classList.remove('authed'); $('loginScreen').style.display='flex'; showMsg('loginError', msg||''); }
+async function onSession(s){
+  session = s;
+  if(!s){
+    profile = null; rows = []; statusRows = []; stopCamera();
+    clearInterval(refreshTimer); refreshTimer = null; stopLive(); showLogin(); return;
+  }
+  // El rol sale de mkt_profiles (RLS: cada usuario lee solo su fila)
+  const { data, error } = await sb.from('mkt_profiles').select('*').eq('id', s.user.id).maybeSingle();
+  if(error || !data){
+    profile = null;
+    showLogin(error ? 'No se pudo leer tu perfil: '+error.message : 'Tu usuario no tiene perfil de operación asignado.');
+    await sb.auth.signOut(); return;
+  }
+  profile = data;
+  $('loginScreen').style.display='none';
+  document.body.classList.add('authed');
+  $('sessionLine').innerHTML = '<b>'+esc(ROLE_LABEL[profile.role]||profile.role)+'</b> · '+esc(s.user.email||'');
+  const scan = canScan();
+  document.querySelector('.nav-item[data-tab="scan"]').style.display = scan ? '' : 'none';
+  setStage(profile.role==='hostess' ? 'sala' : 'restaurante');
+  setTab(scan ? 'scan' : 'pre');
+  if(!$('dateIn').value) $('dateIn').value = ymd(new Date());
+  await loadData();
+  if(!refreshTimer) refreshTimer = setInterval(loadData, 60000);
+  if(!liveChannel){
+    liveChannel = sb.channel('ops_live')
+      .on('postgres_changes', { event:'*', schema:'public', table:'mkt_couples' }, scheduleReload)
+      .on('postgres_changes', { event:'*', schema:'public', table:'mkt_premanifest_sends' }, scheduleReload)
+      .subscribe(st=>setLive(st==='SUBSCRIBED'));
+  }
+}
+function userToEmail(u){
+  const t = String(u||'').trim();
+  if(t.includes('@')) return t.toLowerCase();
+  const n = t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ');
+  if(n === 'jose luis rivas') return 'joseluis@welcomeai.demo';
+  const p = n.split(' ').filter(Boolean);
+  if(p.length < 2) return null;
+  return p[0]+'.'+p[p.length-1]+'@welcomeai.demo';   // convención: nombre.apellido
+}
+function setLive(ok){ const el=$('liveDot'); el.className='live-pill '+(ok?'ok':'bad'); el.textContent = ok ? '● En vivo' : '● Reconectando'; }
+function stopLive(){ if(liveChannel){ sb.removeChannel(liveChannel); liveChannel=null; } clearTimeout(reloadTimer); setLive(false); }
+async function doLogin(ev){
+  ev.preventDefault();
+  const email = userToEmail($('loginEmail').value);
+  if(!email){ showMsg('loginError','Usuario no reconocido. Escribe tu nombre y apellidos.'); return; }
+  const btn = $('loginBtn'); btn.disabled = true; btn.textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email, password: $('loginPass').value });
+  btn.disabled = false; btn.textContent = 'Iniciar sesión';
+  if(error) showMsg('loginError', /invalid login credentials/i.test(error.message) ? 'Usuario o contraseña incorrectos.' : 'No se pudo iniciar sesión: '+error.message);
+}
+async function logout(){ await sb.auth.signOut(); }
+
+function boot(){
+  const missing = typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined'
+    || !SUPABASE_URL || !SUPABASE_ANON_KEY || /PEGAR_AQUI/.test(SUPABASE_ANON_KEY) || /PEGAR_AQUI/.test(SUPABASE_URL);
+  if(missing){ $('configWarn').style.display='flex'; return; }
+  if(!window.supabase || !window.supabase.createClient){ showLogin('No se pudo cargar supabase-js (revisa tu conexión).'); return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((event, s)=>{
+    setTimeout(()=>{ if(event==='INITIAL_SESSION' || event==='SIGNED_IN' || event==='SIGNED_OUT') onSession(s); }, 0);
+  });
+}
+boot();
+</script>
+</body>
+</html>

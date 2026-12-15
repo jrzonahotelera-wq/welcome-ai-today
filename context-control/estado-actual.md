@@ -19,13 +19,13 @@ Cada hotel opera 8–12 OPCs (219 en datos de ejemplo).
 - app/panel-marketing.html: panel de Mónica (penetración, % cierre, VPG, volumen, entradas y ventas por sala día/mes/año, tabla de OPCs ordenable, indicador En vivo).
 - app/dashboard.html: panel de Sofía/welcome calls.
 - Login demo (usuario "José Luis Rivas" → cuenta Supabase Auth); el dato real se protege con RLS, el muro es solo demo.
-- Repo GitHub privado jrzonahotelera-wq/welcome-ai-today; código commiteado en local, push pendiente.
+- Publicado en GitHub Pages (repo público jrzonahotelera-wq/welcome-ai-today): https://jrzonahotelera-wq.github.io/welcome-ai-today/ (2026-12-14). Usuario demo en Supabase Auth con rol direccion_marketing. Login real probado y funcionando (2026-12-14). La contraseña demo es provisional y se cambia antes de usar datos reales.
 
 ## Definiciones de métricas
 Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = volumen / entraron. Ventas se atribuyen al hotel de origen; la vista por sala las agrupa por sala destino. Hostess no ve ventas.
 
 ## Pendiente
-1) Push a GitHub y activar Pages (requiere repo público en plan gratis). 2) Crear usuario en Supabase Auth y fila en mkt_profiles. 3) Probar login y tiempo real. 4) Cambiar a datos reales solo con contraseña fuerte y sin publicar claves. 5) App de OPC con QR, hostess, restaurante, gerente (hoy hay prototipo "Welcome OPC"). 6) Edge Function para escrituras de QR. 7) Sofía: webhook y paneles. 8) Revisión legal del aviso de privacidad.
+1) Probar tiempo real con cambios en las tablas. 2) Cambiar a datos reales solo con contraseña fuerte y sin publicar claves (el repo es público). 3) App de OPC con QR por pareja (hoy hay prototipo "Welcome OPC"). 4) Premanifiesto hacia hostess, gerente de marketing de cada hotel y gerentes de sala, y vista del manifiesto para Mónica. 5) Edge Function para escrituras de QR. 6) Revisión legal del aviso de privacidad. Fuera de alcance por ahora: Sofía y su dashboard (ya hechos aparte).
 
 ## Reglas que se respetan
 - Nunca guardar números de tarjeta; Context Control no los detecta ni enmascara.

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B0A08">
+<title>Welcome OPC — Mis parejas</title>
+<style>
+  :root{
+    --bg:#0B0A08; --panel:#161210; --card:#1E1815; --card-2:#241D18; --border:#332920;
+    --gold:#E3A542; --gold-dim:#8A6A34; --green:#3FC77E; --green-dim:#1F5B3C;
+    --red:#E5545A; --red-dim:#4A2325; --teal:#3FB8C7;
+    --text:#F3ECE2; --muted:#A89D90; --muted-2:#8B8176;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;}
+  button,select,input,textarea{font:inherit;}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px;}
+  .header{padding:14px 16px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .title{font-size:19px;font-weight:800;letter-spacing:-.01em;}
+  .title span{color:var(--gold);}
+  .session-line{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere;}
+  .session-line b{color:var(--text);}
+  .hbtns{display:flex;gap:8px;align-items:center;flex:none;}
+  .ghost-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:0 12px;min-height:44px;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .ghost-btn:hover{color:var(--text);}
+  .live-pill{font-size:11px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+  .live-pill.ok{color:#3FC77E;border-color:#1F5B3C;} .live-pill.bad{color:#E3A542;border-color:#8A6A34;}
+
+  .msg-err{display:none;background:rgba(229,84,90,.12);border:1px solid rgba(229,84,90,.35);color:#ffb3b6;border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 16px 0;line-height:1.45;}
+  .msg-ok{display:none;background:rgba(63,199,126,.1);border:1px solid var(--green-dim);color:var(--green);border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 16px 0;}
+  .section-label{padding:18px 16px 8px;font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .section-label .count{color:var(--muted-2);font-weight:600;text-transform:none;letter-spacing:0;font-size:12px;}
+
+  .tab-panel{display:none;} .tab-panel.active{display:block;}
+  .form{padding:6px 16px 0;}
+  .form label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px;}
+  .form input,.form textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;min-height:48px;color:var(--text);font-size:16px;outline:none;}
+  .form textarea{min-height:76px;resize:vertical;}
+  .form input:focus,.form textarea:focus{border-color:var(--gold);}
+  .hint{font-size:11.5px;color:var(--muted-2);margin-top:4px;}
+  .primary-btn{width:100%;background:var(--gold);color:#1A1408;border:none;border-radius:12px;padding:14px;min-height:48px;font-size:15px;font-weight:800;cursor:pointer;margin-top:18px;}
+  .primary-btn:disabled{opacity:.6;cursor:default;}
+  .sec-btn{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;min-height:48px;font-size:14px;font-weight:700;cursor:pointer;padding:0 10px;}
+  .sec-btn:active,.ghost-btn:active{transform:scale(.98);}
+
+  .qr-card{margin:16px;background:var(--panel);border:1px solid var(--gold-dim);border-radius:18px;padding:18px;text-align:center;}
+  .qr-card h3{margin:0 0 2px;font-size:17px;font-weight:800;overflow-wrap:anywhere;}
+  .qr-card .sub{font-size:12.5px;color:var(--muted);margin-bottom:12px;}
+  .qr-box{background:#fff;border-radius:14px;padding:10px;display:inline-block;line-height:0;}
+  .qr-box canvas{width:min(72vw,300px);height:min(72vw,300px);image-rendering:pixelated;}
+  .tok{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);margin-top:10px;overflow-wrap:anywhere;}
+  .btn-row{display:flex;gap:8px;margin-top:14px;}
+  .qr-fail{background:var(--card);border:1px dashed var(--border);border-radius:12px;padding:14px;font-size:13px;color:var(--muted);}
+
+  .day-label{padding:14px 16px 6px;font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;}
+  .list{padding:0 16px;display:grid;gap:8px;}
+  .couple-row{width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-height:60px;color:var(--text);cursor:pointer;display:block;}
+  .couple-row:active{transform:scale(.99);}
+  .couple-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .couple-name{font-weight:700;font-size:14.5px;overflow-wrap:anywhere;}
+  .couple-detail{font-size:12px;color:var(--muted);margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;}
+  .chip{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:8px;white-space:nowrap;flex:none;}
+  .chip.invitada{background:#2A2521;color:#C9BFB2;}
+  .chip.llego_restaurante{background:rgba(227,165,66,.16);color:var(--gold);}
+  .chip.llego_sala{background:var(--green-dim);color:var(--green);}
+  .chip.no_show{background:var(--red-dim);color:#ff9a9e;}
+  .chip.cancelada{background:#2A2521;color:var(--muted-2);text-decoration:line-through;}
+  .empty-state{margin:8px 16px;text-align:center;padding:34px 18px;color:var(--muted);font-size:13.5px;line-height:1.55;background:var(--card);border:1px dashed var(--border);border-radius:14px;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 16px 4px;}
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;}
+  .kpi-label{font-size:11px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.06em;font-weight:700;}
+  .kpi-value{font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .kpi-value.green{color:var(--green);} .kpi-value.gold{color:var(--gold);}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .bar-track{background:var(--card-2);border-radius:6px;height:10px;overflow:hidden;margin:0 16px;}
+  .bar-fill{height:100%;background:var(--green);border-radius:6px;}
+
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--border);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom);}
+  .nav-item{flex:1;text-align:center;padding:8px 4px 10px;min-height:56px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;background:none;border:none;}
+  .nav-item .ic{font-size:20px;display:block;margin-bottom:2px;}
+  .nav-item.active{color:var(--gold);}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:40;}
+  .overlay.open{display:block;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--panel);border:1px solid var(--border);border-radius:20px 20px 0 0;z-index:50;padding:16px;max-height:92vh;overflow-y:auto;display:none;}
+  .sheet.open{display:block;}
+  .sheet .close{float:right;}
+
+  body:not(.authed) .wrap, body:not(.authed) .bottom-nav, body:not(.authed) .sheet, body:not(.authed) .overlay{display:none;}
+  .fullscreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;}
+  .auth-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:32px 28px;}
+  .auth-card h2{font-size:20px;font-weight:800;margin:18px 0 4px;}
+  .auth-card p{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 18px;}
+  .auth-card label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+  .auth-card input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;min-height:48px;color:var(--text);font-size:16px;margin-bottom:14px;outline:none;}
+  .auth-card input:focus{border-color:var(--gold);}
+  .auth-card .msg-err{margin:0 0 14px;}
+  .logo-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b9772a);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#1A1408;}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">WELCOME <span>OPC</span></div>
+      <div class="session-line" id="sessionLine">—</div>
+    </div>
+    <div class="hbtns">
+      <span class="live-pill bad" id="liveDot" role="status">● Reconectando</span>
+      <button class="ghost-btn" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <div class="msg-err" id="dataError" role="alert"></div>
+
+  <section class="tab-panel active" id="tab-nueva" aria-label="Nueva pareja">
+    <div class="section-label">Nueva pareja</div>
+    <form class="form" id="coupleForm" onsubmit="createCouple(event)" novalidate>
+      <div class="msg-err" id="formError" role="alert" style="margin:0 0 4px"></div>
+      <label for="fName">Nombre del huésped</label>
+      <input id="fName" type="text" autocomplete="off" maxlength="120" required placeholder="Ej. Carla y Luis Pérez">
+      <label for="fPhone">Teléfono</label>
+      <input id="fPhone" type="tel" inputmode="tel" autocomplete="off" maxlength="30" required placeholder="Ej. 998 123 4567">
+      <label for="fDate">Fecha de tour</label>
+      <input id="fDate" type="date" required>
+      <label for="fNotes">Notas (opcional)</label>
+      <textarea id="fNotes" maxlength="500" placeholder="Hotel, habitación, idioma…"></textarea>
+      <div class="hint">No captures datos de tarjetas.</div>
+      <button class="primary-btn" id="createBtn" type="submit">Generar QR de la pareja</button>
+    </form>
+    <div id="newResult"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-parejas" aria-label="Mis parejas">
+    <div class="section-label"><span>Mis parejas</span><span class="count" id="coupleCount"></span></div>
+    <div id="coupleList"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-mes" aria-label="Mi mes">
+    <div class="section-label"><span id="monthTitle">Mi mes</span></div>
+    <div id="monthBody"></div>
+  </section>
+</div>
+
+<nav class="bottom-nav" aria-label="Secciones" role="tablist">
+  <button class="nav-item active" role="tab" id="nav-nueva" aria-selected="true" aria-controls="tab-nueva" onclick="setTab('nueva')"><span class="ic" aria-hidden="true">＋</span>Nueva pareja</button>
+  <button class="nav-item" role="tab" id="nav-parejas" aria-selected="false" aria-controls="tab-parejas" onclick="setTab('parejas')"><span class="ic" aria-hidden="true">☰</span>Mis parejas</button>
+  <button class="nav-item" role="tab" id="nav-mes" aria-selected="false" aria-controls="tab-mes" onclick="setTab('mes')"><span class="ic" aria-hidden="true">◔</span>Mi mes</button>
+</nav>
+
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <button class="ghost-btn close" onclick="closeSheet()" aria-label="Cerrar">✕ Cerrar</button>
+  <div id="sheetBody"></div>
+</div>
+
+<!-- LOGIN -->
+<div class="fullscreen" id="loginScreen">
+  <form class="auth-card" onsubmit="doLogin(event)">
+    <div class="logo-mark">W</div>
+    <h2>Welcome OPC</h2>
+    <p>Inicia sesión para invitar parejas y ver su QR.</p>
+    <div class="msg-err" id="loginError" role="alert"></div>
+    <label for="loginEmail">Usuario</label>
+    <input id="loginEmail" type="text" autocomplete="username" placeholder="Nombre y apellidos" required>
+    <label for="loginPass">Contraseña</label>
+    <input id="loginPass" type="password" autocomplete="current-password" required>
+    <button class="primary-btn" id="loginBtn" type="submit" style="margin-top:4px">Iniciar sesión</button>
+  </form>
+</div>
+
+<div class="fullscreen" id="configWarn">
+  <div class="auth-card" style="max-width:480px;">
+    <div class="logo-mark">W</div>
+    <h2>Falta configurar Supabase</h2>
+    <p>Abre <b>app/config.js</b> y pega la llave publicable del proyecto. Nunca uses la service_role key aquí.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function showMsg(id, text){ const el=$(id); el.textContent=text||''; el.style.display = text ? 'block' : 'none'; }
+
+const STATUS_LABEL = {invitada:'Invitada', confirmada:'Invitada', llego_restaurante:'Llegó a restaurante', llego_sala:'Llegó a sala', no_show:'No show', cancelada:'Cancelada'};
+const EMAIL_DOMAIN = 'welcomeai.demo';   // cuenta Auth = nombre.apellidos@dominio
+
+let sb = null, session = null, refreshTimer = null, liveChannel = null, reloadTimer = null, loadSeq = 0;
+let couples = [], monthCouples = [], loaded = false;
+
+// ---------- Fechas (locales, nunca UTC) ----------
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function addDays(d,n){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); return x; }
+function parseYmd(s){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
+function fmtDay(s){
+  const d = parseYmd(s); if(!d) return '—';
+  const t = new Date(); const today = ymd(t);
+  if(s.slice(0,10)===today) return 'Hoy';
+  if(s.slice(0,10)===ymd(addDays(t,1))) return 'Mañana';
+  if(s.slice(0,10)===ymd(addDays(t,-1))) return 'Ayer';
+  return d.toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+}
+function fmtLong(s){ const d=parseYmd(s); return d ? d.toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long', year:'numeric'}) : '—'; }
+function fmtTime(iso){ if(!iso) return '—'; const d=new Date(iso); return isNaN(d)?'—':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}); }
+
+// ---------- Errores ----------
+function errText(e){
+  const m = String((e && (e.message||e.details)) || e || '');
+  if(/jwt|not authenticated|permission denied|row-level security|42501|not authorized/i.test(m)) return 'No tienes permiso para esta acción. Cierra sesión y vuelve a entrar.';
+  if(/failed to fetch|networkerror|load failed|network/i.test(m)) return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+  if(/does not exist|could not find the function|PGRST202/i.test(m)) return 'El servicio aún no está disponible (falta configurar la base de datos).';
+  if(/tour_date|fecha/i.test(m)) return 'La fecha de tour no es válida.';
+  return 'No se pudo completar: ' + m;
+}
+
+// ---------- QR ----------
+function qrAvailable(){ return typeof qrcode === 'function'; }
+function drawQr(canvas, text){
+  const qr = qrcode(0, 'M'); qr.addData(text, 'Byte'); qr.make();
+  const n = qr.getModuleCount(), px = Math.max(4, Math.floor(600 / (n + 8))), quiet = 4*px, size = n*px + 2*quiet;
+  canvas.width = size; canvas.height = size;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0,0,size,size); c.fillStyle = '#000';
+  for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(qr.isDark(r,k)) c.fillRect(quiet+k*px, quiet+r*px, px, px);
+}
+// PNG compartible: QR + nombre + fecha (el contenido del QR sigue siendo solo el token)
+function makePng(couple){
+  const q = document.createElement('canvas'); drawQr(q, couple.qr_token);
+  const W = 720, out = document.createElement('canvas'); out.width = W; out.height = 900;
+  const c = out.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0,0,W,900);
+  c.drawImage(q, 60, 40, 600, 600);
+  c.fillStyle = '#111'; c.textAlign = 'center';
+  c.font = '700 40px sans-serif';
+  let name = couple.guest_name || ''; while(c.measureText(name).width > W-60 && name.length>3) name = name.slice(0,-2);
+  c.fillText(name === (couple.guest_name||'') ? name : name+'…', W/2, 710);
+  c.font = '500 30px sans-serif'; c.fillStyle = '#444';
+  c.fillText('Tour: ' + fmtLong(couple.tour_date), W/2, 760);
+  c.font = '600 26px sans-serif'; c.fillStyle = '#8A6A34';
+  c.fillText('Welcome AI Today · preséntalo en restaurante y sala', W/2, 830);
+  return new Promise(res => out.toBlob(res, 'image/png'));
+}
+function fileName(couple){
+  const n = String(couple.guest_name||'pareja').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40) || 'pareja';
+  return 'qr-' + n + '-' + String(couple.tour_date||'').slice(0,10) + '.png';
+}
+function qrBlock(couple, idPrefix){
+  const ok = qrAvailable();
+  return `<div>${ok ? `<div class="qr-box"><canvas id="${idPrefix}Canvas" role="img" aria-label="Código QR de ${esc(couple.guest_name)}"></canvas></div>`
+    : '<div class="qr-fail">No se pudo cargar el generador de QR (revisa tu conexión). Puedes copiar el token.</div>'}
+    <div class="tok" id="${idPrefix}Tok">${esc(couple.qr_token)}</div>
+    <div class="btn-row">
+      ${ok ? `<button class="sec-btn" type="button" data-act="share">Compartir / Descargar</button>` : ''}
+      <button class="sec-btn" type="button" data-act="copy">Copiar token</button>
+    </div><div class="msg-ok" id="${idPrefix}Msg" style="margin:10px 0 0" role="status"></div></div>`;
+}
+function wireQr(root, couple, idPrefix){
+  if(qrAvailable()){ const cv = $(idPrefix+'Canvas'); if(cv) try{ drawQr(cv, couple.qr_token); }catch(e){ cv.parentNode.outerHTML='<div class="qr-fail">No se pudo generar el QR.</div>'; } }
+  const say = t => { const m=$(idPrefix+'Msg'); m.textContent=t; m.style.display='block'; setTimeout(()=>{ m.style.display='none'; }, 2500); };
+  root.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    if(b.dataset.act === 'copy'){
+      try{ await navigator.clipboard.writeText(couple.qr_token); say('Token copiado.'); }
+      catch(e){ const r=document.createRange(); r.selectNodeContents($(idPrefix+'Tok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); say('Selecciona y copia el token.'); }
+    } else {
+      const blob = await makePng(couple), name = fileName(couple);
+      const file = new File([blob], name, {type:'image/png'});
+      try{
+        if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'QR de '+couple.guest_name}); return; }
+      }catch(e){ if(e && e.name==='AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000); say('QR descargado.');
+    }
+  });
+}
+
+// ---------- Nueva pareja ----------
+function resetForm(){
+  $('fName').value=''; $('fPhone').value=''; $('fNotes').value=''; $('fDate').value = ymd(addDays(new Date(),1));
+}
+async function createCouple(ev){
+  ev.preventDefault(); showMsg('formError','');
+  const name = $('fName').value.trim(), phone = $('fPhone').value.trim(), date = $('fDate').value, notes = $('fNotes').value.trim();
+  if(name.length < 2){ showMsg('formError','Escribe el nombre del huésped.'); $('fName').focus(); return; }
+  if(phone.replace(/\D/g,'').length < 7){ showMsg('formError','Escribe un teléfono válido (mínimo 7 dígitos).'); $('fPhone').focus(); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showMsg('formError','Elige la fecha de tour.'); $('fDate').focus(); return; }
+  if(date < ymd(new Date())){ showMsg('formError','La fecha de tour no puede ser anterior a hoy.'); $('fDate').focus(); return; }
+  const btn = $('createBtn'); btn.disabled = true; btn.textContent = 'Generando…';
+  try{
+    const { data, error } = await sb.rpc('mkt_opc_create_couple', {p_guest_name:name, p_guest_phone:phone, p_tour_date:date, p_notes: notes || null});
+    if(error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if(!row || !row.qr_token) throw new Error('Respuesta vacía del servidor');
+    const couple = { id:row.id, qr_token:row.qr_token, status:row.status||'invitada', guest_name:name, guest_phone:phone, tour_date:date };
+    $('newResult').innerHTML = `<div class="qr-card" id="qrCard" tabindex="-1"><h3>${esc(name)}</h3>
+      <div class="sub">Tour: ${esc(fmtLong(date))} · <span class="chip invitada">Invitada</span></div>${qrBlock(couple,'n')}</div>`;
+    wireQr($('qrCard'), couple, 'n');
+    $('qrCard').scrollIntoView({behavior:'smooth', block:'start'}); $('qrCard').focus({preventScroll:true});
+    const keepDate = date; resetForm(); $('fDate').value = keepDate;
+    loadData();
+  }catch(e){ showMsg('formError', errText(e)); }
+  btn.disabled = false; btn.textContent = 'Generar QR de la pareja';
+}
+
+// ---------- Datos ----------
+async function loadData(){
+  if(!sb || !session) return;
+  const seq = ++loadSeq, now = new Date();
+  const mFrom = new Date(now.getFullYear(), now.getMonth(), 1), mTo = new Date(now.getFullYear(), now.getMonth()+1, 0);
+  try{
+    const [a, b] = await Promise.all([
+      sb.rpc('mkt_opc_my_couples', {p_from: ymd(addDays(now,-7)), p_to: ymd(addDays(now,30))}),
+      sb.rpc('mkt_opc_my_couples', {p_from: ymd(mFrom), p_to: ymd(mTo)})
+    ]);
+    if(seq !== loadSeq) return;
+    if(a.error) throw a.error; if(b.error) throw b.error;
+    couples = a.data || []; monthCouples = b.data || []; loaded = true;
+    showMsg('dataError','');
+  }catch(e){ if(seq !== loadSeq) return; showMsg('dataError', errText(e)); loaded = loaded || false; }
+  renderParejas(); renderMes();
+}
+
+function renderParejas(){
+  const box = $('coupleList');
+  if(!loaded){ box.innerHTML = '<div class="empty-state">Cargando…</div>'; $('coupleCount').textContent=''; return; }
+  $('coupleCount').textContent = couples.length ? couples.length + (couples.length===1?' pareja':' parejas') : '';
+  if(!couples.length){ box.innerHTML = '<div class="empty-state">Aún no tienes parejas en este periodo.<br>Toca <b>Nueva pareja</b> para invitar a la primera.</div>'; return; }
+  const groups = {};
+  couples.forEach(c => (groups[String(c.tour_date).slice(0,10)] = groups[String(c.tour_date).slice(0,10)] || []).push(c));
+  const today = ymd(new Date());
+  const days = Object.keys(groups).sort((x,y)=>{ // hoy y futuro primero (ascendente), luego pasado reciente
+    const fx = x>=today, fy = y>=today; if(fx!==fy) return fx?-1:1; return fx ? (x<y?-1:1) : (x<y?1:-1); });
+  box.innerHTML = days.map(d => `<div class="day-label">${esc(fmtDay(d))} <span style="color:var(--muted-2);font-weight:600;text-transform:none">· ${groups[d].length}</span></div><div class="list">` +
+    groups[d].map(c => `<button type="button" class="couple-row" data-id="${esc(c.id)}">
+      <div class="couple-top"><div class="couple-name">${esc(c.guest_name||'(sin nombre)')}</div><span class="chip ${esc(statusKey(c))}">${esc(STATUS_LABEL[c.status]||c.status||'—')}</span></div>
+      <div class="couple-detail"><span>Rest.: <b>${esc(fmtTime(c.restaurant_checkin_at))}</b></span><span>Sala: <b>${esc(fmtTime(c.hostess_checkin_at))}</b></span>${c.qualified===true?'<span style="color:var(--green)"><b>Calificada</b></span>':''}</div>
+    </button>`).join('') + '</div>').join('');
+  box.querySelectorAll('.couple-row').forEach(b => b.onclick = () => openCouple(b.dataset.id, b));
+}
+function statusKey(c){ return c.status==='confirmada' ? 'invitada' : (c.status||'invitada'); }
+
+let sheetOpener = null;
+function openCouple(id, opener){
+  const c = couples.find(x => String(x.id)===String(id)) || monthCouples.find(x => String(x.id)===String(id)); if(!c) return;
+  sheetOpener = opener || null;
+  $('sheetBody').innerHTML = `<div class="qr-card" style="margin:0;border-color:var(--border)"><h3 id="sheetTitle">${esc(c.guest_name)}</h3>
+    <div class="sub">${esc(fmtLong(String(c.tour_date).slice(0,10)))} · <span class="chip ${esc(statusKey(c))}">${esc(STATUS_LABEL[c.status]||c.status)}</span>${c.guest_phone?'<br>'+esc(c.guest_phone):''}</div>${qrBlock(c,'s')}</div>`;
+  wireQr($('sheetBody'), c, 's');
+  $('sheet').classList.add('open'); $('overlay').classList.add('open'); $('sheet').querySelector('.close').focus();
+}
+function closeSheet(){ $('sheet').classList.remove('open'); $('overlay').classList.remove('open'); if(sheetOpener && document.contains(sheetOpener)) sheetOpener.focus(); sheetOpener=null; }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+function renderMes(){
+  const now = new Date();
+  $('monthTitle').textContent = 'Mi mes · ' + now.toLocaleDateString('es-MX',{month:'long', year:'numeric'});
+  if(!loaded){ $('monthBody').innerHTML = '<div class="empty-state">Cargando…</div>'; return; }
+  const all = monthCouples.filter(c => c.status!=='cancelada');
+  const inv = all.length;
+  const arr = all.filter(c => c.status==='llego_restaurante' || c.status==='llego_sala').length;
+  const sala = all.filter(c => c.status==='llego_sala').length;
+  const noShow = all.filter(c => c.status==='no_show').length;
+  const cancel = monthCouples.length - inv;
+  const q = all.filter(c => c.qualified===true).length;
+  if(!monthCouples.length){ $('monthBody').innerHTML = '<div class="empty-state">Este mes todavía no tienes parejas invitadas.</div>'; return; }
+  const pct = inv ? Math.round(arr/inv*100) : 0;
+  $('monthBody').innerHTML = `<div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Invitadas</div><div class="kpi-value gold">${inv}</div><div class="kpi-sub">sin contar canceladas</div></div>
+    <div class="kpi-card"><div class="kpi-label">Llegaron</div><div class="kpi-value green">${arr}</div><div class="kpi-sub">a restaurante o sala</div></div>
+    <div class="kpi-card"><div class="kpi-label">% de llegada</div><div class="kpi-value green">${pct}%</div><div class="kpi-sub">llegaron / invitadas</div></div>
+    <div class="kpi-card"><div class="kpi-label">En sala</div><div class="kpi-value">${sala}</div><div class="kpi-sub">${q} calificada${q===1?'':'s'}</div></div>
+    <div class="kpi-card"><div class="kpi-label">No show</div><div class="kpi-value">${noShow}</div><div class="kpi-sub">no se presentaron</div></div>
+    <div class="kpi-card"><div class="kpi-label">Canceladas</div><div class="kpi-value">${cancel}</div><div class="kpi-sub">fuera del cálculo</div></div></div>
+    <div style="height:14px"></div><div class="bar-track" role="img" aria-label="${pct}% de llegada"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+}
+
+// ---------- Tabs ----------
+function setTab(t){
+  ['nueva','parejas','mes'].forEach(k=>{
+    $('tab-'+k).classList.toggle('active', k===t);
+    const n = $('nav-'+k); n.classList.toggle('active', k===t); n.setAttribute('aria-selected', k===t);
+  });
+  window.scrollTo(0,0);
+  if(t!=='nueva') loadData();
+}
+
+// ---------- Auth ----------
+function showLogin(msg){ document.body.classList.remove('authed'); $('loginScreen').style.display='flex'; showMsg('loginError', msg||''); }
+function setLive(ok){ const el=$('liveDot'); el.className='live-pill '+(ok?'ok':'bad'); el.textContent = ok ? '● En vivo' : '● Reconectando'; }
+function stopLive(){ if(liveChannel){ sb.removeChannel(liveChannel); liveChannel=null; } clearTimeout(reloadTimer); setLive(false); }
+async function onSession(s){
+  session = s;
+  if(!s){
+    couples=[]; monthCouples=[]; loaded=false; closeSheet(); $('newResult').innerHTML='';
+    clearInterval(refreshTimer); refreshTimer=null; stopLive(); showLogin(); return;
+  }
+  $('loginScreen').style.display='none'; document.body.classList.add('authed');
+  $('sessionLine').innerHTML = 'Sesión: <b>' + esc(s.user.email || '') + '</b>';
+  resetForm(); renderParejas(); renderMes();
+  await loadData();
+  if(!refreshTimer) refreshTimer = setInterval(loadData, 60000);
+  if(!liveChannel){
+    const bump = ()=>{ clearTimeout(reloadTimer); reloadTimer = setTimeout(loadData, 1000); };
+    liveChannel = sb.channel('opc_live')
+      .on('postgres_changes', { event:'*', schema:'public', table:'mkt_couples' }, bump)
+      .subscribe(st=>{ setLive(st === 'SUBSCRIBED'); });
+  }
+}
+function userToEmail(u){
+  const n = String(u||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').trim().split(/\s+/).filter(Boolean);
+  if(n.length < 2) return null;
+  return n.join('.') + '@' + EMAIL_DOMAIN;
+}
+async function doLogin(ev){
+  ev.preventDefault();
+  const email = userToEmail($('loginEmail').value);
+  if(!email){ showMsg('loginError','Escribe tu nombre y apellidos.'); return; }
+  const btn = $('loginBtn'); btn.disabled = true; btn.textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email, password: $('loginPass').value });
+  btn.disabled = false; btn.textContent = 'Iniciar sesión';
+  if(error) showMsg('loginError', /invalid login credentials/i.test(error.message) ? 'Usuario o contraseña incorrectos.' : 'No se pudo iniciar sesión: ' + error.message);
+}
+async function logout(){ await sb.auth.signOut(); }
+
+function boot(){
+  const missing = typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined'
+    || !SUPABASE_URL || !SUPABASE_ANON_KEY || /PEGAR_AQUI/.test(SUPABASE_ANON_KEY) || /PEGAR_AQUI/.test(SUPABASE_URL);
+  if(missing){ $('configWarn').style.display='flex'; return; }
+  if(!window.supabase || !window.supabase.createClient){ showLogin('No se pudo cargar supabase-js (revisa tu conexión).'); return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((event, s)=>{
+    setTimeout(()=>{ if(event==='INITIAL_SESSION' || event==='SIGNED_IN' || event==='SIGNED_OUT') onSession(s); }, 0);
+  });
+}
+boot();
+</script>
+</body>
+</html>

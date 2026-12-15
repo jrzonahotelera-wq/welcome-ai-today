@@ -165,6 +165,8 @@
   .ptbl td.hi{color:var(--green);font-weight:800;}
   .total-card{border-top-color:var(--green);}
   ::-webkit-scrollbar{display:none;}
+  .pend{color:var(--gold);font-weight:700;} .sent{color:var(--green);font-weight:700;}
+  .opc-tbl.man{min-width:640px;}
   .live-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #332920;white-space:nowrap;}
   .live-pill.ok{color:#3FC77E;border-color:#1F5B3C;} .live-pill.bad{color:#E3A542;border-color:#8A6A34;}
 </style>
@@ -235,6 +237,18 @@
     <div class="seg mp-seg mpSeg"><button data-mp="hoy">Hoy</button><button data-mp="mes">Mes</button><button data-mp="anio">Año</button></div>
     <div class="list cols" id="hotelList"></div>
   </div>
+
+  <!-- MANIFIESTO -->
+  <div class="tab-panel" id="tab-manifiesto">
+    <div class="section-label"><span>Manifiesto del día</span><span class="count" id="manCount"></span></div>
+    <div class="opc-tools"><input type="date" id="manDate" aria-label="Fecha del manifiesto" style="flex:none;min-width:150px"></div>
+    <div class="msg-warn" id="manWarn"></div>
+    <div id="manKpi" class="kpi-grid" style="padding-top:4px"></div>
+    <div class="section-label"><span>Por sala de ventas</span><span class="count">toca una sala para ver el detalle</span></div>
+    <div id="manRooms"></div>
+    <div class="section-label"><span>Por hotel de origen (solo parejas)</span><span class="count" id="manOrigCount"></span></div>
+    <div id="manOrigins"></div>
+  </div>
 </div>
 
 <div class="bottom-nav">
@@ -242,6 +256,7 @@
   <button class="nav-item" data-tab="opcs"><span class="ic">🏆</span>OPCs</button>
   <button class="nav-item" data-tab="ventas"><span class="ic">💵</span>Ventas</button>
   <button class="nav-item" data-tab="hoteles"><span class="ic">🏨</span>Hoteles</button>
+  <button class="nav-item" data-tab="manifiesto"><span class="ic">📋</span>Manifiesto</button>
 </div>
 
 <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
@@ -293,6 +308,7 @@ const STATUS_LABEL = {invitada:'Invitada', confirmada:'Confirmada', llego_restau
 let sb = null, session = null, refreshTimer = null, loadSeq = 0, liveChannel = null, reloadTimer = null;
 let hotels = [], opcs = [], couples = [], routes = [], hotelView = null;
 let mOpc = [], mHotel = new Map(), mRoom = [], metricsOk = true;
+let manRows = [], manStatus = [], manOk = true, manSeq = 0;
 const MP_LABEL = {hoy:'Hoy', mes:'Mes', anio:'Año'};
 const F = { mp:'hoy', sortKey:'vol', sortDir:-1, period:'hoy', zone:'', hotel:'', type:'', tab:'resumen', q:'', opcLimit:OPC_PAGE };
 const hasRoom = h => h.has_sales_room !== false;   // sin la columna => se asume sala
@@ -438,6 +454,8 @@ async function loadData(){
     }
   }catch(e){ console.info('mkt_hotel_stats_hoy no disponible; se calcula en el cliente.', e && e.message); }
   if(seq!==loadSeq) return;
+  await loadManifest();
+  if(seq!==loadSeq) return;
   $('refreshBtn').disabled = false;
   $('updated').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   renderAll();
@@ -482,6 +500,7 @@ function renderAll(){
   renderOpcs();
   renderVentas();
   renderHotels(vh, pc);
+  renderManifest();
   if(!hotels.length){
     showMsg('dataWarn','No hay hoteles visibles para tu usuario. Si esperabas verlos, pide que revisen tu acceso (RLS) o que carguen los datos.');
   } else if(!metricsOk){
@@ -634,6 +653,93 @@ function renderHotels(vh, pc){
       </div>${hotelMetricsRow(r.h)}${routeText(r.h)?'<div class="route-line">'+esc(routeText(r.h))+'</div>':''}</div>`).join('');
 }
 
+// ---------- Manifiesto (vistas mkt_premanifest / mkt_premanifest_status) ----------
+async function loadManifest(){
+  const d = $('manDate').value || (($('manDate').value = todayStr()));
+  const seq = ++manSeq;
+  try{
+    const [r, s] = await Promise.all([
+      fetchAll('mkt_premanifest', q=>q.eq('tour_date', d)),
+      fetchAll('mkt_premanifest_status', q=>q.eq('tour_date', d)).catch(()=>[])]);
+    if(seq!==manSeq) return;
+    manRows = r; manStatus = s; manOk = true;
+  }catch(e){
+    if(seq!==manSeq) return;
+    manRows = []; manStatus = []; manOk = false;
+    console.info('Manifiesto no disponible', e && e.message);
+  }
+}
+function manCounts(list){
+  const c = {esp:0, rest:0, sala:0, nos:0};
+  list.forEach(r=>{
+    const sala = r.status==='llego_sala' || !!r.hostess_checkin_at;
+    const rest = sala || r.status==='llego_restaurante' || !!r.restaurant_checkin_at;
+    if(r.status!=='cancelada') c.esp++;
+    if(rest) c.rest++; if(sala) c.sala++; if(r.status==='no_show') c.nos++;
+  });
+  return c;
+}
+function renderManifest(){
+  if(!$('manRooms')) return;
+  showMsg('manWarn', manOk ? '' : 'No se pudo leer el manifiesto (¿falta ejecutar opc_flow.sql o tu rol no tiene acceso?).');
+  const rooms = hotels.filter(hasRoom);
+  const roomIds = new Set(rooms.map(h=>h.id)); manRows.forEach(r=>roomIds.add(r.room_hotel_id));
+  const nameOf = id => (hotels.find(h=>h.id===id)||{}).name || (manRows.find(r=>r.room_hotel_id===id)||{}).room_name || '—';
+  const list = [...roomIds].map(id=>({id, name:nameOf(id), rows:manRows.filter(r=>r.room_hotel_id===id), st:manStatus.find(s=>s.room_hotel_id===id)}))
+    .sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const tot = manCounts(manRows);
+  const sentN = list.filter(x=>x.st && x.st.last_sent_at).length;
+  $('manCount').textContent = list.length + ' salas · ' + sentN + ' premanifiestos enviados';
+  $('manKpi').innerHTML = kpiCard('Esperadas', tot.esp, 'todas las salas','') + kpiCard('Llegaron a restaurante', tot.rest, '', 'gold')
+    + kpiCard('Llegaron a sala', tot.sala, tot.esp ? Math.round(tot.sala/tot.esp*100)+'% de esperadas' : '—', 'green')
+    + kpiCard('No-show', tot.nos, '', tot.nos?'red':'') + kpiCard('Premanifiestos', sentN+'/'+list.length, sentN<list.length?(list.length-sentN)+' pendientes':'todos enviados', sentN<list.length?'gold':'green', true);
+  if(!list.length){ $('manRooms').innerHTML = '<div class="list">'+emptyHTML('📭','Sin salas de ventas visibles.')+'</div>'; }
+  else {
+    const body = list.map(x=>{
+      const c = manCounts(x.rows), sent = x.st && x.st.last_sent_at;
+      const pre = sent ? '<span class="sent">Enviado a las '+esc(fmtTime(x.st.last_sent_at))+'</span>'+(x.st.sent_by?'<div class="sub">por '+esc(x.st.sent_by)+'</div>':'') : '<span class="pend">Pendiente</span>';
+      return `<tr class="r" onclick="openRoom('${esc(x.id)}')"><td class="l"><b>${esc(x.name)}</b></td><td>${c.esp}</td><td>${c.rest}</td><td style="color:var(--green);font-weight:800">${c.sala}</td><td style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</td><td class="l">${pre}</td></tr>`;
+    }).join('');
+    $('manRooms').innerHTML = `<div class="tbl-wrap"><table class="opc-tbl man"><thead><tr><th class="l">Sala de ventas</th><th>Esperadas</th><th>Restaurante</th><th>Sala</th><th>No-show</th><th class="l">Premanifiesto</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  // Hoteles de origen que solo mandan parejas
+  const soloIds = new Set(hotels.filter(h=>!hasRoom(h)).map(h=>h.id));
+  const by = new Map();
+  manRows.forEach(r=>{ if(!soloIds.has(r.origin_hotel_id)) return;
+    if(!by.has(r.origin_hotel_id)) by.set(r.origin_hotel_id, {name:r.origin_hotel_name||nameOf(r.origin_hotel_id), rows:[]}); by.get(r.origin_hotel_id).rows.push(r); });
+  const og = [...by.values()].sort((a,b)=>b.rows.length-a.rows.length || a.name.localeCompare(b.name,'es'));
+  $('manOrigCount').textContent = og.length ? og.length+' hoteles' : '';
+  if(!og.length){ $('manOrigins').innerHTML = '<div class="list">'+emptyHTML('🏨','Ningún hotel de solo parejas mandó parejas en esta fecha.')+'</div>'; return; }
+  $('manOrigins').innerHTML = '<div class="list cols">' + og.map(g=>{
+    const c = manCounts(g.rows), dest = new Map();
+    g.rows.forEach(r=>dest.set(r.room_name, (dest.get(r.room_name)||0)+1));
+    const dl = [...dest].map(([n,k])=>esc(n)+' ('+k+')').join(', ');
+    return `<div class="zone-card" style="--accent:#A88AE0"><div class="zone-head"><div><div class="zone-name">${esc(g.name)}<span class="tag-room solo">Solo parejas</span></div><div class="zone-sub">Mandó a: ${dl}</div></div>
+      <div class="zone-pct"><div class="v num" style="color:var(--purple)">${g.rows.length}</div><div class="l">parejas</div></div></div>
+      <div class="mrow"><div class="mbox"><div class="ml">Esperadas</div><div class="mv num">${c.esp}</div></div><div class="mbox"><div class="ml">Rest.</div><div class="mv num">${c.rest}</div></div><div class="mbox"><div class="ml">Sala</div><div class="mv num" style="color:var(--green)">${c.sala}</div></div><div class="mbox"><div class="ml">No-show</div><div class="mv num">${c.nos}</div></div></div></div>`;
+  }).join('') + '</div>';
+}
+function openRoom(id){
+  const rows = manRows.filter(r=>r.room_hotel_id===id);
+  const name = (hotels.find(h=>h.id===id)||{}).name || (rows[0]||{}).room_name || 'Sala';
+  const st = manStatus.find(s=>s.room_hotel_id===id), c = manCounts(rows);
+  const order = {llego_sala:0, llego_restaurante:1, confirmada:2, invitada:3, no_show:4, cancelada:5};
+  const list = [...rows].sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || String(a.guest_name).localeCompare(String(b.guest_name),'es'));
+  $('dTitle').textContent = name;
+  $('dSub').textContent = fmtDay($('manDate').value) + ' · ' + (st && st.last_sent_at ? 'premanifiesto enviado a las '+fmtTime(st.last_sent_at)+(st.sent_by?' por '+st.sent_by:'') : 'premanifiesto pendiente');
+  let body = `<div class="stat-grid"><div class="stat-box"><div class="l">Esperadas</div><div class="v num">${c.esp}</div></div><div class="stat-box"><div class="l">Restaurante</div><div class="v num">${c.rest}</div></div><div class="stat-box"><div class="l">Sala</div><div class="v num" style="color:var(--green)">${c.sala}</div></div></div><div class="divider-label">Parejas (${list.length})</div>`;
+  if(!list.length) body += emptyHTML('📭','Sin parejas para esta sala en la fecha.');
+  list.forEach(r=>{
+    const s = STATUS_LABEL[r.status] ? r.status : 'invitada';
+    body += `<div class="couple-row"><div class="couple-top"><div class="couple-name">${esc(r.guest_name||'(sin nombre)')}</div><span class="chip ${s}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
+      <div class="couple-detail"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>
+      <div>Restaurante: <b>${esc(fmtTime(r.restaurant_checkin_at))}</b></div><div>Sala: <b>${esc(fmtTime(r.hostess_checkin_at))}</b></div></div></div>`;
+  });
+  $('dBody').innerHTML = body;
+  $('drawer').classList.add('open'); $('overlay').classList.add('open');
+}
+$('manDate').onchange = async ()=>{ await loadManifest(); renderManifest(); };
+
 // ---------- Interacciones ----------
 function pickHotel(id, goOpcs){
   F.hotel = id; F.opcLimit = OPC_PAGE;
@@ -648,6 +754,7 @@ function setTab(t){
   F.tab = t;
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.tab===t));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+t));
+  $('filters').style.display = t==='manifiesto' ? 'none' : '';
 }
 document.querySelectorAll('.nav-item').forEach(i=>i.onclick = ()=>setTab(i.dataset.tab));
 document.querySelectorAll('#periodSeg button').forEach(b=>b.onclick = ()=>{ F.period=b.dataset.p; F.opcLimit = OPC_PAGE; renderAll(); });
@@ -723,6 +830,7 @@ async function onSession(s){
     liveChannel = sb.channel('mkt_live')
       .on('postgres_changes', { event:'*', schema:'public', table:'mkt_couples' }, bump)
       .on('postgres_changes', { event:'*', schema:'public', table:'mkt_sales' }, bump)
+      .on('postgres_changes', { event:'*', schema:'public', table:'mkt_premanifest_sends' }, bump)
       .subscribe(st=>{ setLive(st === 'SUBSCRIBED'); });
   }
 }

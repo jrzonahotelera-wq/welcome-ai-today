@@ -7,3 +7,4 @@ node_modules/
 *secret*
 *service_role*
 .claude/
+capturas/
