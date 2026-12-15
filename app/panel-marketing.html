@@ -23,7 +23,8 @@
   .title span{color:var(--gold);}
   .session-line{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all;}
   .session-line b{color:var(--text);}
-  .hbtns{display:flex;gap:8px;flex:none;}
+  .hbtns{display:flex;gap:8px;flex:none;flex-wrap:wrap;}
+  @media(max-width:520px){.header{flex-wrap:wrap;} .hbtns{flex:1 1 100%;}}
   .ghost-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
   .ghost-btn:hover{color:var(--text);}
   .ghost-btn:disabled{opacity:.5;cursor:default;}
@@ -169,6 +170,43 @@
   .opc-tbl.man{min-width:640px;}
   .live-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #332920;white-space:nowrap;}
   .live-pill.ok{color:#3FC77E;border-color:#1F5B3C;} .live-pill.bad{color:#E3A542;border-color:#8A6A34;}
+
+  /* Franja demo, chips de filtros, etiquetas de periodo/origen, notas */
+  .demo-strip{background:#1E1A10;border-bottom:1px solid var(--gold-dim);color:var(--gold);font-size:11.5px;padding:6px 18px;line-height:1.4;text-align:center;}
+  .demo-strip b{font-weight:800;letter-spacing:.03em;}
+  .fchips{padding:8px 18px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .fchips:empty{display:none;}
+  .fchip{display:inline-flex;align-items:center;gap:6px;background:rgba(227,165,66,.12);border:1px solid var(--gold-dim);color:var(--gold);border-radius:999px;padding:3px 6px 3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .fchip i{font-style:normal;opacity:.8;font-size:13px;line-height:1;}
+  .fclear{background:none;border:none;color:var(--muted);font-size:11.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:3px 4px;}
+  .fclear:hover{color:var(--text);}
+  .plabel{font-size:11px;color:var(--muted-2);font-weight:700;margin-right:2px;}
+  .pbadge{display:inline-block;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle;text-transform:none;letter-spacing:0;white-space:nowrap;background:rgba(63,184,199,.14);color:var(--teal);}
+  .pbadge.v{background:rgba(63,199,126,.14);color:var(--green);}
+  .pbadge.o{background:rgba(168,138,224,.16);color:var(--purple);}
+  .note{padding:0 18px;margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.5;}
+  .note b{color:var(--text);}
+  .note.sm{font-size:10.8px;color:var(--muted-2);margin-top:8px;padding:0;}
+  .kpi-card .kpi-note{font-size:10.5px;color:var(--muted-2);margin-top:4px;line-height:1.35;}
+  .drawer-sec{display:flex;align-items:center;flex-wrap:wrap;gap:4px;}
+  .subrow-cap{font-size:10px;color:var(--muted-2);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:12px;}
+  .subrow-cap + .mrow{margin-top:4px;}
+  .tbl-box{position:relative;margin:0 18px;}
+  .tbl-box .tbl-wrap{margin:0;}
+  .tbl-box.more::after{content:'›';position:absolute;top:0;right:0;bottom:0;width:34px;border-radius:0 14px 14px 0;pointer-events:none;
+    background:linear-gradient(90deg,rgba(11,10,8,0),rgba(11,10,8,.85));color:var(--gold);font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;}
+  .swipe-hint{display:none;padding:0 18px 6px;font-size:11px;color:var(--muted-2);}
+  .mob-toggle{display:none;margin:0 18px 8px;}
+  @media(max-width:640px){
+    .swipe-hint.on{display:block;} .mob-toggle{display:inline-block;}
+    .tbl-wrap.compact table.opc-tbl{min-width:0;font-size:12px;}
+    .tbl-wrap.compact .opc-tbl th,.tbl-wrap.compact .opc-tbl td{padding:8px 4px;letter-spacing:0;}
+    .tbl-wrap.compact .opc-tbl th{font-size:9.5px;}
+    .tbl-wrap.compact .hm{display:none;}
+    .tbl-wrap.compact .opc-tbl td.l{min-width:0;}
+    .tbl-wrap.compact .sub-mob{display:block;}
+  }
+  .sub-mob{display:none;color:var(--muted);font-size:10.5px;margin-top:2px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -176,6 +214,7 @@
 <body>
 
 <div class="wrap">
+  <div class="demo-strip" id="demoStrip" role="note"><b>DATOS DE EJEMPLO (DEMO)</b> · OPCs, parejas y ventas son ficticios; los hoteles y salas son reales.</div>
   <div class="header">
     <div>
       <div class="title">PANEL <span>DE MARKETING</span></div>
@@ -192,6 +231,7 @@
   <div class="msg-warn" id="dataWarn"></div>
 
   <div class="filters" id="filters">
+    <span class="plabel" id="periodCap">Parejas:</span>
     <div class="seg" id="periodSeg">
       <button data-p="hoy" class="active">Hoy</button>
       <button data-p="7d">7 días</button>
@@ -204,36 +244,44 @@
     </select>
     <select class="sel" id="hotelSel" aria-label="Hotel"></select>
   </div>
+  <div class="fchips" id="fchips"></div>
   <div class="updated" id="updated"></div>
 
   <!-- RESUMEN -->
   <div class="tab-panel active" id="tab-resumen">
     <div class="kpi-grid" id="kpiGrid"></div>
-    <div class="section-label"><span>Embudo de parejas</span><span class="count" id="funnelCount"></span></div>
+    <div class="note" id="noshowNote"></div>
+    <div class="section-label"><span>Embudo de parejas <span class="pbadge" id="funnelBadge"></span></span><span class="count" id="funnelCount"></span></div>
     <div class="chart-box" id="funnelBox"></div>
-    <div class="section-label"><span id="zonesTitle">Zonas</span><span class="count" id="zonesCount"></span></div>
+    <div class="section-label"><span><span id="zonesTitle">Zonas</span> <span class="pbadge o">por hotel de origen</span></span><span class="count" id="zonesCount"></span></div>
+    <div class="note" id="originNote1"></div>
     <div class="list cols" id="zoneList"></div>
   </div>
 
   <!-- OPCs -->
   <div class="tab-panel" id="tab-opcs">
-    <div class="section-label"><span>OPCs · métricas</span><span class="count" id="opcCount"></span></div>
+    <div class="section-label"><span>OPCs · métricas de ventas <span class="pbadge o">por hotel de origen</span></span><span class="count" id="opcCount"></span></div>
+    <div class="note"><span class="plabel">Periodo de ventas:</span> <b id="opcPeriodLbl"></b> · montos en USD. Este bloque no usa el filtro Hoy/7 días de parejas.</div>
     <div class="seg mp-seg mpSeg"><button data-mp="hoy">Hoy</button><button data-mp="mes">Mes</button><button data-mp="anio">Año</button></div>
     <div class="opc-tools"><input id="opcSearch" type="search" placeholder="Buscar OPC u hotel…" aria-label="Buscar OPC" autocomplete="off"></div>
+    <div class="swipe-hint" id="swipeHint">Desliza la tabla → para ver todas las columnas.</div>
+    <button class="ghost-btn mob-toggle" id="mobToggle" type="button"></button>
     <div id="opcTable"></div>
     <div class="more-wrap" id="opcMore"></div>
   </div>
 
   <!-- VENTAS -->
   <div class="tab-panel" id="tab-ventas">
-    <div class="section-label"><span>Salas de ventas</span><span class="count" id="ventasCount"></span></div>
+    <div class="section-label"><span>Salas de ventas <span class="pbadge o">por sala destino</span> <span class="pbadge v">USD</span></span><span class="count" id="ventasCount"></span></div>
+    <div class="note" id="originNote2"></div>
     <div class="list" id="ventasTotal"></div>
     <div class="list cols" id="ventasList" style="margin-top:12px"></div>
   </div>
 
   <!-- HOTELES -->
   <div class="tab-panel" id="tab-hoteles">
-    <div class="section-label"><span>Hoteles</span><span class="count" id="hotelCount"></span></div>
+    <div class="section-label"><span>Hoteles <span class="pbadge o">por hotel de origen</span></span><span class="count" id="hotelCount"></span></div>
+    <div class="note"><span class="plabel">Parejas:</span> <b id="hotelPairsLbl"></b> (filtro de arriba) · <span class="plabel">Ventas:</span> <b id="hotelSalesLbl"></b> (botones de abajo, montos en USD).</div>
     <div class="seg mp-seg mpSeg"><button data-mp="hoy">Hoy</button><button data-mp="mes">Mes</button><button data-mp="anio">Año</button></div>
     <div class="list cols" id="hotelList"></div>
   </div>
@@ -244,7 +292,7 @@
     <div class="opc-tools"><input type="date" id="manDate" aria-label="Fecha del manifiesto" style="flex:none;min-width:150px"></div>
     <div class="msg-warn" id="manWarn"></div>
     <div id="manKpi" class="kpi-grid" style="padding-top:4px"></div>
-    <div class="section-label"><span>Por sala de ventas</span><span class="count">toca una sala para ver el detalle</span></div>
+    <div class="section-label"><span>Por sala de ventas <span class="pbadge o">sala destino</span></span><span class="count">toca una sala para ver el detalle</span></div>
     <div id="manRooms"></div>
     <div class="section-label"><span>Por hotel de origen (solo parejas)</span><span class="count" id="manOrigCount"></span></div>
     <div id="manOrigins"></div>
@@ -310,7 +358,18 @@ let hotels = [], opcs = [], couples = [], routes = [], hotelView = null;
 let mOpc = [], mHotel = new Map(), mRoom = [], metricsOk = true;
 let manRows = [], manStatus = [], manOk = true, manSeq = 0;
 const MP_LABEL = {hoy:'Hoy', mes:'Mes', anio:'Año'};
-const F = { mp:'hoy', sortKey:'vol', sortDir:-1, period:'hoy', zone:'', hotel:'', type:'', tab:'resumen', q:'', opcLimit:OPC_PAGE };
+const DEMO_DATA = true;   // OPCs, parejas y ventas son de ejemplo (hoteles/salas reales). Poner false con datos reales.
+const F = { mp:'hoy', sortKey:'vol', sortDir:-1, period:'hoy', zone:'', hotel:'', type:'', tab:'resumen', q:'', opcLimit:OPC_PAGE, full:false };
+const TZ = 'America/Cancun';
+const TYPE_LABEL = {sala:'Solo salas de ventas', solo:'Solo hoteles que generan parejas'};
+// Etiquetas de periodo (metricas de ventas: hoy / mes en curso / año en curso, a la fecha)
+function mpLong(p){
+  const d = new Date();
+  if(p==='hoy') return 'Hoy · ' + d.toLocaleDateString('es-MX',{day:'numeric',month:'short',timeZone:TZ});
+  if(p==='mes') return 'Mes de ' + d.toLocaleDateString('es-MX',{month:'long',timeZone:TZ}) + ' (a hoy)';
+  return 'Año ' + d.toLocaleDateString('en-US',{year:'numeric',timeZone:TZ}) + ' (a hoy)';
+}
+const perLong = () => F.period==='hoy' ? 'Hoy' : 'Últimos 7 días';
 const hasRoom = h => h.has_sales_room !== false;   // sin la columna => se asume sala
 function typeTag(h){ return hasRoom(h) ? '<span class="tag-room">Sala de ventas</span>' : '<span class="tag-room solo">Solo parejas</span>'; }
 function routeText(h){
@@ -323,6 +382,7 @@ function routeText(h){
 // ---------- Métricas (vistas mkt_*_metrics) ----------
 const num = v => (v==null || v==='') ? null : Number(v);
 function mv(r, k, p){ return num(r && r[k+'_'+(p||F.mp)]); }
+// Todos los montos vienen de mkt_sales.amount_usd (columna en dólares): se muestran como USD.
 function fmtUsd(n){
   if(n==null) return '—';
   const a = Math.abs(n);
@@ -343,8 +403,9 @@ function mpButtons(){
 
 // ---------- Fechas ----------
 function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function todayStr(){ return ymd(new Date()); }
-function periodStart(){ const d = new Date(); if(F.period==='7d') d.setDate(d.getDate()-6); return ymd(d); }
+// "Hoy" = día calendario de America/Cancun (igual que las vistas SQL)
+function todayStr(){ return new Date().toLocaleDateString('en-CA',{timeZone:TZ}); }
+function periodStart(){ if(F.period!=='7d') return todayStr(); const [y,m,d]=todayStr().split('-').map(Number); return ymd(new Date(y,m-1,d-6)); }
 function coupleDay(c){
   if(c.tour_date) return String(c.tour_date).slice(0,10);
   if(c.created_at){ const d = new Date(c.created_at); if(!isNaN(d)) return ymd(d); }
@@ -365,11 +426,16 @@ function fmtDay(s){
 // ---------- Cálculo de estadísticas ----------
 function emptyStat(){ return {inv:0, conf:0, rest:0, sala:0, nos:0}; }
 function addStat(a,b){ a.inv+=b.inv; a.conf+=b.conf; a.rest+=b.rest; a.sala+=b.sala; a.nos+=b.nos; return a; }
+// NO-SHOW = pareja no cancelada cuya fecha de tour YA PASÓ (día < hoy, America/Cancun) y que no llegó a sala.
+// El día en curso nunca cuenta (aún pueden llegar). Así, en días cerrados: invitadas = sala + no-show.
+function isNoShow(status, day, sala){
+  return status!=='cancelada' && !sala && !!day && day < todayStr();
+}
 function classify(c){
   const s = c.status;
   const sala = s==='llego_sala' || !!c.hostess_checkin_at;
   const rest = sala || s==='llego_restaurante' || !!c.restaurant_checkin_at;
-  const nos = s==='no_show';
+  const nos = isNoShow(s, coupleDay(c), sala);
   const conf = rest || s==='confirmada';
   return {inv:(s==='cancelada'?0:1), conf:conf?1:0, rest:rest?1:0, sala:sala?1:0, nos:nos?1:0};
 }
@@ -390,7 +456,8 @@ function periodCouples(){
 function hotelStat(h, pc){
   if(F.period==='hoy' && hotelView){
     const r = hotelView.get(h.id) || hotelView.get(h.name);
-    if(r) return {inv:+r.invitadas||0, conf:+r.confirmadas||0, rest:+r.llegaron_restaurante||0, sala:+r.llegaron_sala||0, nos:+r.no_show||0};
+    // hoy: el no-show de la vista no se usa (el día en curso nunca cuenta como no-show)
+    if(r) return {inv:+r.invitadas||0, conf:+r.confirmadas||0, rest:+r.llegaron_restaurante||0, sala:+r.llegaron_sala||0, nos:0};
   }
   return statOf(pc.filter(c=>c.hotel_id===h.id));
 }
@@ -488,12 +555,25 @@ function renderAll(){
   const total = emptyStat();
   vh.forEach(h=>addStat(total, hotelStat(h, pc)));
   const per = F.period==='hoy' ? 'hoy' : 'últimos 7 días';
+  // No-show: solo días ya cerrados. Base del % = invitadas de esos días.
+  const closedInv = F.period==='hoy' ? 0 : pc.reduce((a,c)=>a + (coupleDay(c)<todayStr() ? classify(c).inv : 0), 0);
+  const nosSub = F.period==='hoy' ? 'hoy no aplica: el día sigue en curso'
+    : (closedInv ? Math.round(total.nos/closedInv*100)+'% de '+closedInv+' invitadas de días cerrados' : 'sin días cerrados');
   $('kpiGrid').innerHTML =
     kpiCard('Invitadas', total.inv, per, '') +
     kpiCard('Confirmadas', total.conf, total.inv ? Math.round(total.conf/total.inv*100)+'% de invitadas' : 'sin invitadas', '') +
     kpiCard('Llegaron a sala', total.sala, total.rest+' pasaron por restaurante', 'green') +
-    kpiCard('No-show', total.nos, total.inv ? Math.round(total.nos/total.inv*100)+'% de invitadas' : '—', total.nos?'red':'') +
+    kpiCard('No-show', total.nos, nosSub, total.nos?'red':'') +
     kpiCard('% asistencia', fmtPct(pctAsist(total)), 'sala / invitadas', 'gold', true);
+  $('noshowNote').innerHTML = '<b>No-show</b> = pareja no cancelada cuyo día de tour ya pasó y no llegó a sala. El día en curso nunca cuenta (aún pueden llegar).';
+  $('funnelBadge').textContent = perLong();
+  $('originNote1').innerHTML = 'Las parejas se cuentan <b>por hotel de origen</b> (donde las invitó el OPC). En <b>Ventas</b> se agrupan <b>por sala destino</b>: cada pareja y cada venta se cuenta una sola vez, por eso los totales generales coinciden y solo cambia el reparto.';
+  $('originNote2').innerHTML = 'Cada venta se cuenta una vez, en la <b>sala destino</b> donde se cerró. En Resumen, Hoteles y OPCs las mismas parejas y ventas se agrupan <b>por hotel de origen</b>: los totales coinciden, solo cambia el reparto. Montos en <b>USD</b>.';
+  $('opcPeriodLbl').textContent = mpLong(F.mp);
+  $('hotelPairsLbl').textContent = perLong();
+  $('hotelSalesLbl').textContent = mpLong(F.mp);
+  $('demoStrip').style.display = DEMO_DATA ? '' : 'none';
+  renderChips();
   renderFunnel(total);
   renderZones(vh, pc);
   mpButtons();
@@ -508,8 +588,34 @@ function renderAll(){
   } else showMsg('dataWarn','');
 }
 
+// ---------- Chips de filtros activos ----------
+function renderChips(){
+  const chips = [];
+  if(F.period!=='hoy') chips.push(['period','Parejas: '+perLong()]);
+  if(F.zone) chips.push(['zone','Zona '+F.zone]);
+  if(F.type) chips.push(['type',TYPE_LABEL[F.type]||F.type]);
+  if(F.hotel) chips.push(['hotel',(hotels.find(h=>h.id===F.hotel)||{}).name||'Hotel']);
+  if(F.q.trim()) chips.push(['q','Búsqueda: “'+F.q.trim()+'”']);
+  $('fchips').innerHTML = chips.length
+    ? chips.map(c=>`<button class="fchip" type="button" data-k="${c[0]}" title="Quitar filtro">${esc(c[1])} <i>×</i></button>`).join('') + '<button class="fclear" type="button" id="fClear">Limpiar filtros</button>'
+    : '';
+  $('fchips').querySelectorAll('.fchip').forEach(b=>b.onclick = ()=>clearFilter(b.dataset.k));
+  const fc = $('fClear'); if(fc) fc.onclick = clearAllFilters;
+}
+function clearFilter(k){
+  if(k==='period') F.period='hoy';
+  if(k==='zone'){ F.zone=''; F.hotel=''; }
+  if(k==='type'){ F.type=''; F.hotel=''; }
+  if(k==='hotel') F.hotel='';
+  if(k==='q'){ F.q=''; $('opcSearch').value=''; }
+  F.opcLimit = OPC_PAGE; renderAll();
+}
+function clearAllFilters(){
+  F.period='hoy'; F.zone=''; F.type=''; F.hotel=''; F.q=''; $('opcSearch').value=''; F.opcLimit = OPC_PAGE; renderAll();
+}
+
 function renderFunnel(t){
-  $('funnelCount').textContent = F.period==='hoy' ? 'hoy' : '7 días';
+  $('funnelCount').textContent = '';
   if(!t.inv){ $('funnelBox').innerHTML = emptyHTML('📭','Sin parejas registradas en este periodo y selección.'); return; }
   const steps = [['Invitadas',t.inv,'#E3A542'],['Confirmadas',t.conf,'#3FB8C7'],['Llegaron a restaurante',t.rest,'#A88AE0'],['Llegaron a sala',t.sala,'#3FC77E']];
   $('funnelBox').innerHTML = steps.map((s,i)=>{
@@ -552,9 +658,10 @@ function renderZones(vh, pc){
   }).join('');
 }
 
+// [clave, título, alineado-izq, oculta-en-móvil-compacto]
 const OPC_COLS = [
-  ['opc','OPC',true], ['hotel','Hotel',true], ['inv','Inv.'], ['ent','Entraron'], ['pen','Penetr.'], ['q','Q'],
-  ['ven','Ventas'], ['cierre','Cierre'], ['vpg','VPG'], ['vol','Volumen']
+  ['opc','OPC',true], ['hotel','Hotel de origen',true,true], ['inv','Inv.',false,true], ['ent','Entraron',false,true], ['pen','Penetr.',false,true], ['q','Q',false,true],
+  ['ven','Ventas'], ['cierre','Cierre'], ['vpg','VPG'], ['vol','Vol. USD']
 ];
 function opcMetricRow(r){
   const ent = mv(r,'entraron'), inv = mv(r,'invitadas');
@@ -582,13 +689,17 @@ function renderOpcs(){
     $('opcTable').innerHTML = emptyHTML('🧑‍💼', q ? 'Ningún OPC coincide con la búsqueda.' : (metricsOk ? 'No hay OPCs para esta selección.' : 'Sin métricas disponibles.'));
     $('opcMore').innerHTML=''; return;
   }
-  const head = OPC_COLS.map(c=>`<th class="${c[2]?'l':''}${F.sortKey===c[0]?' on':''}" onclick="sortOpcs('${c[0]}')">${c[1]}${F.sortKey===c[0]?(F.sortDir<0?' ▼':' ▲'):''}</th>`).join('');
+  const head = OPC_COLS.map(c=>`<th class="${c[2]?'l':''}${c[3]?' hm':''}${F.sortKey===c[0]?' on':''}" onclick="sortOpcs('${c[0]}')">${c[1]}${F.sortKey===c[0]?(F.sortDir<0?' ▼':' ▲'):''}</th>`).join('');
   const body = rows.slice(0,shown).map(x=>`<tr class="r" onclick="openOpc('${esc(x.r.opc_id)}')">
-    <td class="l"><b>${esc(x.opc)}</b>${inactive.has(x.r.opc_id)?'<span class="tag-off">inactivo</span>':''}</td>
-    <td class="l"><span class="sub">${esc(x.hotel)}</span>${(hotels.find(h=>h.id===x.r.hotel_id)||{}).has_sales_room===false?'<span class="tag-room solo">Solo parejas</span>':''}</td>
-    <td>${fmtN(x.inv)}</td><td>${fmtN(x.ent)}</td><td>${fmtPct(x.pen)}</td><td>${fmtN(x.q)}</td>
+    <td class="l"><b>${esc(x.opc)}</b>${inactive.has(x.r.opc_id)?'<span class="tag-off">inactivo</span>':''}<span class="sub-mob">${esc(x.hotel)}</span></td>
+    <td class="l hm"><span class="sub">${esc(x.hotel)}</span>${(hotels.find(h=>h.id===x.r.hotel_id)||{}).has_sales_room===false?'<span class="tag-room solo">Solo parejas</span>':''}</td>
+    <td class="hm">${fmtN(x.inv)}</td><td class="hm">${fmtN(x.ent)}</td><td class="hm">${fmtPct(x.pen)}</td><td class="hm">${fmtN(x.q)}</td>
     <td>${fmtN(x.ven)}</td><td style="color:var(--gold)">${fmtPct(x.cierre)}</td><td>${fmtUsd(x.vpg)}</td><td style="color:var(--green);font-weight:800">${fmtUsd(x.vol)}</td></tr>`).join('');
-  $('opcTable').innerHTML = `<div class="tbl-wrap"><table class="opc-tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  $('opcTable').innerHTML = `<div class="tbl-box" id="tblBox"><div class="tbl-wrap${F.full?'':' compact'}" id="tblWrap"><table class="opc-tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+  $('mobToggle').textContent = F.full ? 'Vista compacta (VPG y Volumen)' : 'Ver todas las columnas';
+  const wrap = $('tblWrap'), box = $('tblBox');
+  const upd = ()=>{ box.classList.toggle('more', wrap.scrollWidth > wrap.clientWidth + wrap.scrollLeft + 4); $('swipeHint').classList.toggle('on', wrap.scrollWidth > wrap.clientWidth + 4); };
+  wrap.onscroll = upd; upd(); setTimeout(upd, 60);
   $('opcMore').innerHTML = rows.length>shown
     ? `<button class="ghost-btn" onclick="moreOpcs(${OPC_PAGE})">Mostrar ${Math.min(OPC_PAGE, rows.length-shown)} más</button><button class="ghost-btn" onclick="moreOpcs(1e9)">Mostrar todos (${rows.length})</button>`
     : '';
@@ -602,12 +713,12 @@ function sortOpcs(k){
 function periodTable(getVals){
   const ps = ['hoy','mes','anio'], v = ps.map(getVals);
   const row = (label, f, cls) => `<tr><td>${label}</td>${v.map(x=>`<td class="${cls||''}">${f(x)}</td>`).join('')}</tr>`;
-  return `<table class="ptbl"><thead><tr><th></th>${ps.map(p=>`<th>${MP_LABEL[p]}</th>`).join('')}</tr></thead><tbody>
+  return `<table class="ptbl"><thead><tr><th>USD</th>${ps.map(p=>`<th title="${esc(mpLong(p))}">${p==='mes'?'Mes de '+new Date().toLocaleDateString('es-MX',{month:'long',timeZone:TZ}):p==='anio'?'Año '+new Date().toLocaleDateString('en-US',{year:'numeric',timeZone:TZ}):MP_LABEL[p]}</th>`).join('')}</tr></thead><tbody>
     ${row('Parejas que entraron', x=>fmtN(x.ent))}
     ${row('Ventas', x=>fmtN(x.ven))}
     ${row('Cierre', x=>fmtPct(x.cierre))}
-    ${row('VPG', x=>fmtUsd(x.vpg))}
-    ${row('Volumen', x=>fmtUsd(x.vol), 'hi')}</tbody></table>`;
+    ${row('VPG (USD)', x=>fmtUsd(x.vpg))}
+    ${row('Volumen (USD)', x=>fmtUsd(x.vol), 'hi')}</tbody></table>`;
 }
 function renderVentas(){
   const rooms = mRoom.filter(r=>(!F.zone || r.zone===F.zone) && (!F.hotel || r.hotel_id===F.hotel));
@@ -617,20 +728,20 @@ function renderVentas(){
     $('ventasList').innerHTML=''; return;
   }
   const tot = {hoy:sumRows(rooms,'hoy'), mes:sumRows(rooms,'mes'), anio:sumRows(rooms,'anio')};
-  $('ventasTotal').innerHTML = `<div class="zone-card total-card"><div class="zone-head"><div><div class="zone-name">Total salas${F.zone?' · '+esc(F.zone):''}</div><div class="zone-sub">Suma de las salas mostradas (acumulado mes y año a hoy)</div></div>
-    <div class="zone-pct"><div class="v num">${fmtUsd(tot.anio.vol)}</div><div class="l">volumen año</div></div></div>${periodTable(p=>tot[p])}</div>`;
+  $('ventasTotal').innerHTML = `<div class="zone-card total-card"><div class="zone-head"><div><div class="zone-name">Total salas${F.zone?' · '+esc(F.zone):''}</div><div class="zone-sub">Suma de las salas mostradas (mes y año acumulados a hoy) · por sala destino · montos en USD</div></div>
+    <div class="zone-pct"><div class="v num">${fmtUsd(tot.anio.vol)}</div><div class="l">volumen año · USD</div></div></div>${periodTable(p=>tot[p])}</div>`;
   const sorted = [...rooms].sort((a,b)=>(mv(b,'volumen_usd','anio')||0)-(mv(a,'volumen_usd','anio')||0));
   $('ventasList').innerHTML = sorted.map((r,i)=>{
     const get = p => ({ent:mv(r,'entraron',p), ven:mv(r,'ventas',p), cierre:mv(r,'cierre_pct',p), vpg:mv(r,'vpg',p), vol:mv(r,'volumen_usd',p)});
-    return `<div class="zone-card" style="--accent:${ACCENTS[(r.zone==='Sur')?2:0]}"><div class="zone-head"><div><div class="zone-name">${esc(r.hotel)}</div><div class="zone-sub">${esc(r.zone||'')} · Sala de ventas</div></div>
-      <div class="zone-pct"><div class="v num">${fmtUsd(mv(r,'volumen_usd','mes'))}</div><div class="l">volumen mes</div></div></div>${periodTable(get)}</div>`;
+    return `<div class="zone-card" style="--accent:${ACCENTS[(r.zone==='Sur')?2:0]}"><div class="zone-head"><div><div class="zone-name">${esc(r.hotel)}</div><div class="zone-sub">${esc(r.zone||'')} · Sala de ventas (destino)</div></div>
+      <div class="zone-pct"><div class="v num">${fmtUsd(mv(r,'volumen_usd','mes'))}</div><div class="l">volumen mes · USD</div></div></div>${periodTable(get)}</div>`;
   }).join('');
 }
 
 function hotelMetricsRow(h){
   const m = mHotel.get(h.id); if(!m) return '';
   const c = (l,v,style)=>`<div class="mbox"><div class="ml">${l}</div><div class="mv num"${style?' style="'+style+'"':''}>${v}</div></div>`;
-  return `<div class="mrow" title="Métricas ${MP_LABEL[F.mp]}">${c('Penetr.',fmtPct(mv(m,'penetracion_pct')))}${c('Cierre',fmtPct(mv(m,'cierre_pct')),'color:var(--gold)')}${c('VPG',fmtUsd(mv(m,'vpg')))}${c('Q/Entr.',fmtN(mv(m,'q'))+'/'+fmtN(mv(m,'entraron')))}${c('Volumen',fmtUsd(mv(m,'volumen_usd')),'color:var(--green)')}</div>`;
+  return `<div class="subrow-cap">Ventas · ${esc(mpLong(F.mp))} · USD</div><div class="mrow">${c('Penetr.',fmtPct(mv(m,'penetracion_pct')))}${c('Cierre',fmtPct(mv(m,'cierre_pct')),'color:var(--gold)')}${c('VPG',fmtUsd(mv(m,'vpg')))}${c('Q/Entr.',fmtN(mv(m,'q'))+'/'+fmtN(mv(m,'entraron')))}${c('Volumen',fmtUsd(mv(m,'volumen_usd')),'color:var(--green)')}</div>`;
 }
 function renderHotels(vh, pc){
   const ns = vh.filter(hasRoom).length;
@@ -644,7 +755,7 @@ function renderHotels(vh, pc){
           <div class="zone-sub">${esc(r.h.zone||'Sin zona')}${r.h.city?' · '+esc(r.h.city):''}${r.h.marketing_manager_name?' · Gerente: '+esc(r.h.marketing_manager_name):''}</div></div>
         <div class="zone-pct"><div class="v num">${fmtPct(pctAsist(r.st))}</div><div class="l">asistencia</div></div>
       </div>
-      <div class="mrow">
+      <div class="subrow-cap">Parejas · ${esc(perLong())}</div><div class="mrow">
         <div class="mbox"><div class="ml">Invit.</div><div class="mv num">${r.st.inv}</div></div>
         <div class="mbox"><div class="ml">Conf.</div><div class="mv num">${r.st.conf}</div></div>
         <div class="mbox"><div class="ml">Rest.</div><div class="mv num">${r.st.rest}</div></div>
@@ -671,11 +782,12 @@ async function loadManifest(){
 }
 function manCounts(list){
   const c = {esp:0, rest:0, sala:0, nos:0};
+  const day = $('manDate').value || todayStr();
   list.forEach(r=>{
     const sala = r.status==='llego_sala' || !!r.hostess_checkin_at;
     const rest = sala || r.status==='llego_restaurante' || !!r.restaurant_checkin_at;
     if(r.status!=='cancelada') c.esp++;
-    if(rest) c.rest++; if(sala) c.sala++; if(r.status==='no_show') c.nos++;
+    if(rest) c.rest++; if(sala) c.sala++; if(isNoShow(r.status, String(r.tour_date||day).slice(0,10), sala)) c.nos++;
   });
   return c;
 }
@@ -697,7 +809,7 @@ function renderManifest(){
   else {
     const body = list.map(x=>{
       const c = manCounts(x.rows), sent = x.st && x.st.last_sent_at;
-      const pre = sent ? '<span class="sent">Enviado a las '+esc(fmtTime(x.st.last_sent_at))+'</span>'+(x.st.sent_by?'<div class="sub">por '+esc(x.st.sent_by)+'</div>':'') : '<span class="pend">Pendiente</span>';
+      const pre = sent ? '<span class="sent">Enviado a las '+esc(fmtTime(x.st.last_sent_at))+'</span>'+(x.st.sent_by_name?'<div class="sub">por '+esc(x.st.sent_by_name)+'</div>':'') : '<span class="pend">Pendiente</span>';
       return `<tr class="r" onclick="openRoom('${esc(x.id)}')"><td class="l"><b>${esc(x.name)}</b></td><td>${c.esp}</td><td>${c.rest}</td><td style="color:var(--green);font-weight:800">${c.sala}</td><td style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</td><td class="l">${pre}</td></tr>`;
     }).join('');
     $('manRooms').innerHTML = `<div class="tbl-wrap"><table class="opc-tbl man"><thead><tr><th class="l">Sala de ventas</th><th>Esperadas</th><th>Restaurante</th><th>Sala</th><th>No-show</th><th class="l">Premanifiesto</th></tr></thead><tbody>${body}</tbody></table></div>`;
@@ -726,7 +838,7 @@ function openRoom(id){
   const order = {llego_sala:0, llego_restaurante:1, confirmada:2, invitada:3, no_show:4, cancelada:5};
   const list = [...rows].sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || String(a.guest_name).localeCompare(String(b.guest_name),'es'));
   $('dTitle').textContent = name;
-  $('dSub').textContent = fmtDay($('manDate').value) + ' · ' + (st && st.last_sent_at ? 'premanifiesto enviado a las '+fmtTime(st.last_sent_at)+(st.sent_by?' por '+st.sent_by:'') : 'premanifiesto pendiente');
+  $('dSub').textContent = fmtDay($('manDate').value) + ' · ' + (st && st.last_sent_at ? 'premanifiesto enviado a las '+fmtTime(st.last_sent_at)+(st.sent_by_name?' por '+st.sent_by_name:'') : 'premanifiesto pendiente');
   let body = `<div class="stat-grid"><div class="stat-box"><div class="l">Esperadas</div><div class="v num">${c.esp}</div></div><div class="stat-box"><div class="l">Restaurante</div><div class="v num">${c.rest}</div></div><div class="stat-box"><div class="l">Sala</div><div class="v num" style="color:var(--green)">${c.sala}</div></div></div><div class="divider-label">Parejas (${list.length})</div>`;
   if(!list.length) body += emptyHTML('📭','Sin parejas para esta sala en la fecha.');
   list.forEach(r=>{
@@ -755,6 +867,10 @@ function setTab(t){
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.tab===t));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+t));
   $('filters').style.display = t==='manifiesto' ? 'none' : '';
+  $('fchips').style.display = t==='manifiesto' ? 'none' : '';
+  // El filtro Hoy/7 días solo afecta a parejas (Resumen y Hoteles); OPCs y Ventas usan el periodo de ventas
+  const showPer = t==='resumen' || t==='hoteles';
+  $('periodSeg').style.display = $('periodCap').style.display = showPer ? '' : 'none';
 }
 document.querySelectorAll('.nav-item').forEach(i=>i.onclick = ()=>setTab(i.dataset.tab));
 document.querySelectorAll('#periodSeg button').forEach(b=>b.onclick = ()=>{ F.period=b.dataset.p; F.opcLimit = OPC_PAGE; renderAll(); });
@@ -765,6 +881,7 @@ $('typeSel').onchange = e=>{ F.type = e.target.value; F.hotel=''; renderAll(); }
 let searchTimer = null;
 $('opcSearch').oninput = e=>{ clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(()=>{ F.q = v; F.opcLimit = OPC_PAGE; renderOpcs(); }, 150); };
 function moreOpcs(n){ F.opcLimit += n; renderOpcs(); }
+$('mobToggle').onclick = ()=>{ F.full = !F.full; renderOpcs(); };
 
 // ---------- Drawer de OPC ----------
 function openOpc(id){
@@ -777,20 +894,20 @@ function openOpc(id){
   const list = [...r.list].sort((a,b)=> statusOrder.indexOf(a.status)-statusOrder.indexOf(b.status) || String(b.created_at).localeCompare(String(a.created_at)));
   $('dTitle').textContent = r.o.name;
   $('dSub').textContent = r.hotel + ' · ' + (F.period==='hoy'?'hoy':'últimos 7 días');
-  let body = `<div class="stat-grid">
+  let body = `<div class="divider-label drawer-sec" style="margin-top:0">Embudo de parejas <span class="pbadge">${esc(perLong())}</span></div><div class="stat-grid">
     <div class="stat-box"><div class="l">Invitadas</div><div class="v num">${r.st.inv}</div></div>
     <div class="stat-box"><div class="l">Confirmadas</div><div class="v num">${r.st.conf}</div></div>
     <div class="stat-box"><div class="l">Restaurante</div><div class="v num">${r.st.rest}</div></div>
     <div class="stat-box"><div class="l">Sala</div><div class="v num" style="color:var(--green)">${r.st.sala}</div></div>
     <div class="stat-box"><div class="l">No-show</div><div class="v num" style="color:${r.st.nos?'var(--red)':'inherit'}">${r.st.nos}</div></div>
     <div class="stat-box"><div class="l">% asistencia</div><div class="v num" style="color:var(--gold)">${fmtPct(pctAsist(r.st))}</div></div>
-  </div>${m?`<div class="divider-label">Métricas · ${MP_LABEL[F.mp]}</div><div class="stat-grid">
+  </div><div class="note sm">Cambia este periodo con el filtro Hoy / 7 días (pestañas Resumen u Hoteles). Es independiente del periodo de ventas.</div>${m?`<div class="divider-label drawer-sec">Ventas · USD <span class="pbadge v">${esc(mpLong(F.mp))}</span></div><div class="stat-grid">
     <div class="stat-box"><div class="l">Penetración</div><div class="v num">${fmtPct(mv(m,'penetracion_pct'))}</div></div>
     <div class="stat-box"><div class="l">% cierre</div><div class="v num" style="color:var(--gold)">${fmtPct(mv(m,'cierre_pct'))}</div></div>
-    <div class="stat-box"><div class="l">VPG</div><div class="v num">${fmtUsd(mv(m,'vpg'))}</div></div>
+    <div class="stat-box"><div class="l">VPG (USD)</div><div class="v num">${fmtUsd(mv(m,'vpg'))}</div></div>
     <div class="stat-box"><div class="l">Ventas</div><div class="v num">${fmtN(mv(m,'ventas'))}</div></div>
     <div class="stat-box"><div class="l">Q / Entraron</div><div class="v num">${fmtN(mv(m,'q'))}/${fmtN(mv(m,'entraron'))}</div></div>
-    <div class="stat-box"><div class="l">Volumen</div><div class="v num" style="color:var(--green)">${fmtUsd(mv(m,'volumen_usd'))}</div></div></div>`:''}<div class="divider-label">Parejas (${list.length})</div>`;
+    <div class="stat-box"><div class="l">Volumen (USD)</div><div class="v num" style="color:var(--green)">${fmtUsd(mv(m,'volumen_usd'))}</div></div></div>`:''}<div class="divider-label drawer-sec">Parejas (${list.length}) <span class="pbadge">${esc(perLong())}</span></div>`;
   if(!list.length) body += emptyHTML('📭','Este OPC no tiene parejas en el periodo seleccionado.');
   list.forEach(c=>{
     const st = STATUS_LABEL[c.status] ? c.status : 'invitada';

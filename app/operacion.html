@@ -330,7 +330,7 @@ function renderPre(){
   $('preBody').innerHTML = gs.map(g=>{
     const c = counts(g.list), st = statusRows.find(s=>s.room_hotel_id===g.id);
     const sent = st && st.last_sent_at;
-    const sentHtml = sent ? `<div class="sent-ok">✔ Enviado a las ${esc(fmtTime(st.last_sent_at))}${st.sent_by?' por '+esc(st.sent_by):''}</div>` : '<div class="sent-pend">Pendiente de enviar</div>';
+    const sentHtml = sent ? `<div class="sent-ok">✔ Enviado a las ${esc(fmtTime(st.last_sent_at))}${st.sent_by_name?' por '+esc(st.sent_by_name):''}</div>` : '<div class="sent-pend">Pendiente de enviar</div>';
     const btn = canSend() ? `<button class="primary-btn send-btn" onclick="sendPre('${esc(g.id)}',this)">${sent?'Reenviar':'Enviar premanifiesto'}</button>` : '';
     const list = [...g.list].sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || String(a.guest_name).localeCompare(String(b.guest_name),'es'));
     const body = list.map(r=>{

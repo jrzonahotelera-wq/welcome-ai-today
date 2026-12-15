@@ -12,7 +12,7 @@
 --    Sands, Breathless: Norte; Puerto Aventuras, Secrets Tulum, Secrets Cozumel: Sur).
 --  * Dreams Sands -> Dreams Playa Mujeres y Dreams Natura; Breathless Riviera Cancun -> Secrets Mirabel y
 --    Secrets Playa Blanca (el brief no dice a que sala; ASIGNACION SUPUESTA).
---  * Jade (Dreams Jade / "Now Jade") SOLO manda parejas (a Moxche).
+--  * Jade (Now Jade / "Now Jade") SOLO manda parejas (a Moxche).
 --  * Cozumel tiene UNA sola sala: Secrets Aura Cozumel. Dreams Cozumel y Secrets Cozumel mandan parejas a ella.
 --    NOMBRE DUDOSO: el usuario mencionó otros dos hoteles de Cozumel sin nombre claro; aqui solo se
 --    incluye 'Secrets Cozumel' (nombre dado en el brief). Agregar los otros dos en mkt_hotels + ruta.
@@ -39,7 +39,7 @@ from (values
   -- Solo generan parejas
   ('Dreams Cozumel',                   'Sur',   'Cozumel',         false),
   ('Hyatt Vivid',                      'Sur',   'Playa del Carmen',false),
-  ('Dreams Jade',                      'Norte', 'Puerto Morelos',  false),
+  ('Now Jade',                      'Norte', 'Puerto Morelos',  false),
   ('Dreams Sapphire',                  'Norte', 'Puerto Morelos',  false),
   ('Hyatt Zilara',                     'Norte', 'Cancun',          false),
   ('Dreams Puerto Aventuras',          'Sur',   'Puerto Aventuras',false),
@@ -61,7 +61,7 @@ insert into public.mkt_hotel_routes (origin_hotel_id, room_hotel_id)
 select o.id, r.id
 from (values
   ('Hyatt Vivid',               'Secrets Moxche'),
-  ('Dreams Jade',               'Secrets Moxche'),
+  ('Now Jade',               'Secrets Moxche'),
   ('Dreams Sapphire',           'Secrets Moxche'),
   ('Hyatt Ziva',                'Secrets Moxche'),
   ('Hyatt Zilara',              'Secrets Moxche'),
