@@ -71,7 +71,7 @@
   // Métricas por OPC (hoy / mes / año) DERIVADAS de las parejas, para que todo cuadre.
   // Cierre por sala entre 17% y 25% (promedio ~21%); ticket 15,000-25,000 USD.
   const closeRate = {}; rooms.forEach(r=>closeRate[r.id]=0.17+rnd()*0.08);
-  const P = ['hoy','mes','anio'], mult = {hoy:1, mes:30/7, anio:365/7};
+  const P = ['hoy','mes','anio'], mult = {hoy:1, mes:now.getDate()/7, anio:Math.max(1,Math.round((now-new Date(now.getFullYear(),0,0))/86400000))/7};
   const todayStr = ymd(now); const carry = {hoy:{},mes:{},anio:{}};
   const mOpc = opcs.map(o=>{
     const h = hotels.find(x=>x.id===o.hotel_id), room = roomOf[h.id];
