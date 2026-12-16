@@ -856,9 +856,9 @@ function renderManifest(){
   const tot = manCounts(manRows);
   const sentN = list.filter(x=>x.st && x.st.last_sent_at).length;
   $('manCount').textContent = list.length + ' salas · ' + sentN + ' premanifiestos enviados';
-  $('manKpi').innerHTML = kpiCard('Esperadas', tot.esp, 'todas las salas','') + kpiCard('Llegaron a restaurante', tot.rest, '', 'gold')
+  $('manKpi').innerHTML = kpiCard('Esperadas', tot.esp, 'todas las salas','') + kpiCard('Llegaron a restaurante', tot.rest, (tot.rest-tot.sala)+' no pasaron a sala', 'gold')
     + kpiCard('Llegaron a sala', tot.sala, tot.esp ? Math.round(tot.sala/tot.esp*100)+'% de esperadas' : '—', 'green')
-    + kpiCard('No-show', tot.nos, '', tot.nos?'red':'') + kpiCard('Premanifiestos', sentN+'/'+list.length, sentN<list.length?(list.length-sentN)+' pendientes':'todos enviados', sentN<list.length?'gold':'green', true);
+    + kpiCard('No-show', tot.nos, tot.esp ? Math.round(tot.nos/tot.esp*100)+'% de esperadas' : '', tot.nos?'red':'') + kpiCard('Premanifiestos', sentN+'/'+list.length, sentN<list.length?(list.length-sentN)+' pendientes':'todos enviados', sentN<list.length?'gold':'green', true);
   if(!list.length){ $('manRooms').innerHTML = '<div class="list">'+emptyHTML('📭','Sin salas de ventas visibles.')+'</div>'; }
   else {
     const body = list.map(x=>{

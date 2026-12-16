@@ -129,9 +129,9 @@ with base as (
              when b.r < 0.95 then 'llego_sala'
              else 'cancelada' end
       else                                -- dias pasados: ya resuelto
-        case when b.r < 0.52 then 'llego_sala'
-             when b.r < 0.62 then 'llego_restaurante'  -- fueron al restaurante pero no pasaron a sala
-             when b.r < 0.88 then 'no_show'
+        case when b.r < 0.70 then 'llego_sala'
+             when b.r < 0.76 then 'llego_restaurante'  -- fueron al restaurante pero no pasaron a sala
+             when b.r < 0.90 then 'no_show'
              else 'cancelada' end
     end as status
   from base b
