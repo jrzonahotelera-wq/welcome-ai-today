@@ -608,9 +608,9 @@ with base as (
              when b.r < 0.95 then 'llego_sala'
              else 'cancelada' end
       else                                -- dias pasados: ya resuelto
-        case when b.r < 0.52 then 'llego_sala'
-             when b.r < 0.62 then 'llego_restaurante'  -- fueron al restaurante pero no pasaron a sala
-             when b.r < 0.88 then 'no_show'
+        case when b.r < 0.70 then 'llego_sala'
+             when b.r < 0.76 then 'llego_restaurante'  -- fueron al restaurante pero no pasaron a sala
+             when b.r < 0.90 then 'no_show'
              else 'cancelada' end
     end as status
   from base b
@@ -666,7 +666,7 @@ where c.status = 'llego_sala'
   and c.hostess_checkin_at is not null
   and c.qualified is not false
   and get_byte(decode(md5('sale-' || c.id), 'hex'), 0) / 255.0
-      < (0.15 + get_byte(decode(md5('rate-' || coalesce(c.room_hotel_id, c.hotel_id)), 'hex'), 0) / 255.0 * 0.15)
+      < (0.17 + get_byte(decode(md5('rate-' || coalesce(c.room_hotel_id, c.hotel_id)), 'hex'), 0) / 255.0 * 0.08)
         / (case when c.qualified then 0.75 else 1 end)
 on conflict do nothing;
 
