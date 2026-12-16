@@ -221,15 +221,18 @@ async function setOrigen(o){
 }
 // ---------- Recepción de la pareja (lista antes de enviar a sala) ----------
 const CARDS=['Visa','Mastercard','Amex','Otra'];
+const ALG=[['ninguna','Ninguna'],['gluten','Gluten'],['nueces','Nueces'],['lacteos','Lácteos'],['mariscos','Mariscos'],['vegetariano','Vegetariano']];
 const RCHK=['Identificación de ambos','Casados o viven juntos','Edad cumple','Presentó ambas tarjetas (solo el tipo)','Sin tour pagado que choque','Regalos confirmados','Firma digital'];
 function recepcionHtml(){
   return '<div class="recep" style="text-align:left;margin-top:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:12px"><b>Recibir a la pareja</b>'+
    RCHK.map((c,i)=>'<label style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><input type="checkbox" data-rc="'+i+'" style="width:22px;height:22px;flex:none"><span>'+esc(c)+'</span></label>').join('')+
    '<div class="sm" style="margin-top:8px">Tipo de cada tarjeta (nunca el número)</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+
    [1,2].map(n=>'<select data-card="'+n+'" class="sel"><option value="">Tarjeta '+n+'</option>'+CARDS.map(c=>'<option>'+c+'</option>').join('')+'</select>').join('')+'</div>'+
+   '<div class="sm" style="margin-top:8px">Alergias (desayuno)</div><div class="seg" id="ralg" style="margin:6px 0;flex-wrap:wrap;border-radius:14px">'+ALG.map(a=>'<button data-alg="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'+
    '<div class="sm" id="rsug" style="margin:8px 0"></div>'+
    '<div class="seg" id="rqnq" style="margin:6px 0"><button data-q="Q">Q</button><button data-q="NQ">NQ</button><button data-q="CT">CT</button></div>'+
-   '<div class="sm" style="opacity:.8">Q = califica · NQ = no califica · CT = cortesía. Por ahora la elección es de apoyo en pantalla; la guarda tu gerente en sala.</div></div>';
+   '<button type="button" class="primary-btn" id="rsave" style="margin-top:8px">Guardar recepción</button>'+
+   '<div class="sm" style="opacity:.8;margin-top:6px">Q = califica · NQ = no califica · CT = cortesía. Se guarda la calificación, las alergias y solo el tipo de tarjeta.</div></div>';
 }
 function wireRecepcion(root){
   const box=root.querySelector('.recep'); if(!box) return;
@@ -241,7 +244,16 @@ function wireRecepcion(root){
     box.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('active',b.dataset.q===sug&&!box.dataset.manual));
   };
   box.querySelectorAll('[data-rc],[data-card]').forEach(x=>x.onchange=calc);
-  box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{box.dataset.manual='1';box.querySelectorAll('[data-q]').forEach(y=>y.classList.toggle('active',y===b))});
+  box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{box.dataset.manual='1';box.dataset.q=b.dataset.q;box.querySelectorAll('[data-q]').forEach(y=>y.classList.toggle('active',y===b))});
+  box.querySelectorAll('[data-alg]').forEach(b=>b.onclick=()=>{box.dataset.alg=b.dataset.alg;box.querySelectorAll('[data-alg]').forEach(y=>y.classList.toggle('active',y===b))});
+  const sv=box.querySelector('#rsave');
+  if(sv) sv.onclick=async()=>{
+    if(!lastToken){ toast('Esto es solo un ejemplo: registra una llegada para guardar.'); return; }
+    const cards=[...box.querySelectorAll('[data-card]')].map(x=>x.value).filter(Boolean).join(' + ');
+    const q=box.dataset.q||(box.querySelector('#rsug b')||{}).textContent||null;
+    sv.disabled=true;
+    try{ const {data,error}=await sb.rpc('mkt_set_couple_recepcion',{p_qr_token:lastToken,p_calificacion:q,p_alergias:box.dataset.alg||null,p_tarjetas:cards||null}); toast(error?'No se pudo guardar: '+error.message:(data&&data.message)||'Recepción guardada'); }catch(e){ toast('Error: '+(e&&e.message||e)); }
+    sv.disabled=false; };
   calc();
 }
 function showResult(ok, data){
@@ -554,6 +566,7 @@ function bootDemo(){
         return {data:{ok:true,message:'Llegada registrada (ejemplo)',guest_name:c[1]+' & '+c[2],opc_name:c[9],origin_hotel:c[5],room_hotel:DEMO_ROOMS[c[4]][1],status:st.status}};
       }
       if(name==='mkt_set_couple_origin') return {data:{ok:true,message:'Origen guardado (ejemplo)'}};
+      if(name==='mkt_set_couple_recepcion') return {data:{ok:true,message:'Recepción guardada (ejemplo)'}};
       if(name==='mkt_send_premanifest') return {data:{ok:true,message:'Premanifiesto enviado (ejemplo)'}};
       return {data:null};
     }

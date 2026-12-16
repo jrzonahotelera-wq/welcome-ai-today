@@ -92,6 +92,21 @@
     });
     return r;
   });
+  // 'Hoy' tiene pocas parejas: se ajustan las ventas por zona para que el cierre de hoy caiga en 17-25% (como el del mes).
+  (function fixHoy(){
+    const zoneOf = r => { const rm = hotels.find(h=>h.id===roomOf[r.hotel_id]) || hotels.find(h=>h.id===r.hotel_id); return rm.zone; };
+    ['Norte','Sur'].forEach((z,zi)=>{
+      const rs = mOpc.filter(r=>zoneOf(r)===z && r.entraron_hoy>0);
+      const E = rs.reduce((a,r)=>a+r.entraron_hoy,0); if(!E) return;
+      let target = Math.round(E*(0.20+0.02*zi)), cur = rs.reduce((a,r)=>a+r.ventas_hoy,0), guard = 0;
+      while(cur!==target && guard++<500){
+        const r = rs[(guard*7)%rs.length];
+        if(cur<target && r.ventas_hoy < r.entraron_hoy){ r.ventas_hoy++; cur++; }
+        else if(cur>target && r.ventas_hoy>0){ r.ventas_hoy--; cur--; }
+      }
+      rs.forEach(r=>{ r.volumen_usd_hoy = r.ventas_hoy*ri(15000,25000); r.cierre_pct_hoy = Math.round(r.ventas_hoy/r.entraron_hoy*1000)/10; r.vpg_hoy = r.volumen_usd_hoy/r.entraron_hoy; });
+    });
+  })();
   function agg(rows){
     const o={};
     P.forEach(p=>{

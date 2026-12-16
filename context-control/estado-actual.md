@@ -71,4 +71,4 @@ Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = 
 ## 2026-12-16 (noche)
 - Modo demo SIN base de datos: panel-marketing.html?demo=1 (carga app/demo-panel.js: 21 hoteles reales, ~60 parejas/dia, OPCs y ventas de ejemplo, cierre 17-25%). operacion.html?demo=1 (hostess, 9 parejas de ejemplo con tokens demo-01..09).
 - Panel: semaforo por sala (verde >=85% de esperadas llegan, amarillo 75-85, rojo <75; umbrales de muestra), alertas (quiniela, posible split), premanifiesto por ola, costo por pareja vs VPG en el detalle del OPC (ejemplo).
-- Pendiente: alergias/desayunos por pareja (tabla nueva), guardar Q/NQ/CT, notificacion push al telefono, Centro como zona, confirmar Breathless.
+- Hecho: recepcion guarda Q/NQ/CT, alergias y tipo de tarjeta (RPC mkt_set_couple_recepcion en reservas_pareja.sql). Pendiente: notificacion push al telefono, Centro como zona, confirmar Breathless, socio sin tarjetas/repite (faltan datos).

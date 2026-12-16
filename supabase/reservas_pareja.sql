@@ -237,3 +237,58 @@ as $$
 $$;
 revoke all on function public.mkt_guest_messages(text) from public;
 grant execute on function public.mkt_guest_messages(text) to anon, authenticated;
+
+-- 8. Recepcion de la hostess: calificacion Q/NQ/CT, alergias y TIPO de tarjetas (nunca numeros)
+alter table public.mkt_couples add column if not exists calificacion text;
+alter table public.mkt_couples add column if not exists alergias     text;
+alter table public.mkt_couples add column if not exists tarjetas     text;
+alter table public.mkt_couples drop constraint if exists mkt_couples_calificacion_ck;
+alter table public.mkt_couples add constraint mkt_couples_calificacion_ck
+  check (calificacion is null or calificacion in ('Q','NQ','CT'));
+
+create or replace function public.mkt_set_couple_recepcion(
+  p_qr_token text, p_calificacion text, p_alergias text, p_tarjetas text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role  text;
+  v_hotel uuid;
+  v_c     public.mkt_couples%rowtype;
+begin
+  if p_calificacion is not null and p_calificacion not in ('Q','NQ','CT') then
+    return jsonb_build_object('ok', false, 'message', 'Calificacion invalida.');
+  end if;
+  if length(coalesce(p_alergias, '')) > 120 or length(coalesce(p_tarjetas, '')) > 60 then
+    return jsonb_build_object('ok', false, 'message', 'Texto muy largo.');
+  end if;
+  -- Defensa: las tarjetas solo guardan el TIPO; si trae digitos se rechaza.
+  if coalesce(p_tarjetas, '') ~ '[0-9]' then
+    return jsonb_build_object('ok', false, 'message', 'Solo el tipo de tarjeta, nunca numeros.');
+  end if;
+  select p.role, p.hotel_id into v_role, v_hotel from public.mkt_profiles p where p.id = (select auth.uid());
+  if v_role is null or v_role not in ('hostess','gerente_marketing_hotel','admin') then
+    return jsonb_build_object('ok', false, 'message', 'Tu rol no puede guardar la recepcion.');
+  end if;
+  select * into v_c from public.mkt_couples c where c.qr_token = btrim(coalesce(p_qr_token, '')) for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'message', 'QR invalido: no corresponde a ninguna pareja.');
+  end if;
+  if v_role <> 'admin'
+     and v_hotel is distinct from v_c.hotel_id
+     and v_hotel is distinct from public.mkt_room_for(v_c.hotel_id, v_c.room_hotel_id) then
+    return jsonb_build_object('ok', false, 'message', 'Fuera de alcance: la pareja es de otro hotel.');
+  end if;
+  update public.mkt_couples
+     set calificacion = coalesce(p_calificacion, calificacion),
+         qualified    = case when p_calificacion = 'Q' then true when p_calificacion = 'NQ' then false else qualified end,
+         alergias     = coalesce(nullif(btrim(p_alergias), ''), alergias),
+         tarjetas     = coalesce(nullif(btrim(p_tarjetas), ''), tarjetas)
+   where id = v_c.id;
+  return jsonb_build_object('ok', true, 'message', 'Recepcion guardada.');
+end;
+$$;
+revoke all on function public.mkt_set_couple_recepcion(text, text, text, text) from public;
+grant execute on function public.mkt_set_couple_recepcion(text, text, text, text) to authenticated;
