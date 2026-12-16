@@ -144,11 +144,17 @@
     <div class="updated" id="updated"></div>
     <div id="preBody"></div>
   </div>
+
+  <!-- GUION DE RECEPCIÓN -->
+  <div class="tab-panel" id="tab-guion">
+    <div class="scan-card" id="guionBody"></div>
+  </div>
 </div>
 
 <div class="bottom-nav" id="nav">
   <button class="nav-item active" data-tab="scan"><span class="ic">📷</span>Escanear / Registrar</button>
   <button class="nav-item" data-tab="pre"><span class="ic">📋</span>Premanifiesto</button>
+  <button class="nav-item" data-tab="guion"><span class="ic">🗒️</span>Guion</button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -368,6 +374,30 @@ function setTab(t){
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.tab===t));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+t));
   if(t!=='scan') stopCamera();
+  if(t==='guion') renderGuion();
+}
+
+// ---------- Guion de recepción (hostess) ----------
+const GUION = {
+  es:{no:['Bienvenidos. La presentación dura 90 minutos; puede ser más corta o más larga según su interés y preguntas.','Confirmo sus regalos y que ambos estén presentes.','¿Tienen hoy alguna actividad o tour pagado? Si es así, avisa al supervisor.','Necesito identificación de ambos y dos tarjetas de crédito. Solo se registra el tipo, nunca el número.','Firma digital y presentación con el representante.'],
+      si:['Bienvenidos de nuevo. Esta presentación dura 60 minutos y es para actualizar los beneficios de su membresía.','¿Cuándo fue su última actualización?','Confirmo regalos y que ambos estén presentes.','Identificación de ambos y tarjetas: solo el tipo, nunca el número.','Firma digital y presentación con el representante.']},
+  en:{no:['Welcome. The presentation takes 90 minutes; it can be shorter or longer depending on your interest and questions.','I confirm your gifts and that both of you are here.','Do you have a paid tour or activity today? If so, let the supervisor know.','I need ID for both and two credit cards. Only the type is recorded, never the number.','Digital signature, then I introduce you to your representative.'],
+      si:['Welcome back. This presentation takes 60 minutes and updates your membership benefits.','When was your last update?','I confirm your gifts and that both of you are here.','ID for both and cards: only the type, never the number.','Digital signature, then I introduce you to your representative.']}
+};
+const CHECK = ['Identificación de ambos verificada','Casados o prueba de que viven juntos (si no comparten apellido)','Edad cumple (mayores de 28)','Presentó ambas tarjetas (solo el tipo)','Sin actividad pagada hoy que choque','Regalos confirmados','Firma digital'];
+let gLang='es', gSoc=false;
+function renderGuion(){
+  const lines = GUION[gLang][gSoc?'si':'no'].map(x=>'<li style="margin:8px 0">'+esc(x)+'</li>').join('');
+  const seg = (arr,cur,attr)=>'<div class="seg" style="margin:8px 0">'+arr.map(a=>'<button class="'+(cur===a[0]?'active':'')+'" '+attr+'="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>';
+  $('guionBody').innerHTML = '<b>Guion de recepción</b>'+
+    seg([['es','ES'],['en','EN']],gLang,'data-gl')+
+    seg([[false,'No socios · 90 min'],[true,'Socios · 60 min']],gSoc,'data-gs')+
+    '<ul style="padding-left:18px">'+lines+'</ul>'+
+    '<b>Lista antes de enviar a sala</b>'+
+    CHECK.map(c=>'<label style="display:flex;gap:10px;margin:10px 0;align-items:flex-start"><input type="checkbox" style="width:22px;height:22px;flex:none"><span>'+esc(c)+'</span></label>').join('')+
+    '<p style="opacity:.7;font-size:.85rem;margin-top:10px">Nunca captures números de tarjeta. El ritmo, la duración y los requisitos deben decirse igual que los vio la pareja en su invitación.</p>';
+  $('guionBody').querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{gLang=b.dataset.gl;renderGuion()});
+  $('guionBody').querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gSoc=b.dataset.gs==='true';renderGuion()});
 }
 document.querySelectorAll('.nav-item').forEach(i=>i.onclick=()=>setTab(i.dataset.tab));
 

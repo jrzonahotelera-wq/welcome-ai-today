@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Welcome · Actividades y ahorro</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#F2F5FB;--surface:#fff;--surface2:#E9EEF8;--fg:#0E1A33;--muted:#566684;--line:#D7DFEE;--accent:#1D4ED8;--good:#15803D;--display:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1222;--surface:#111C33;--surface2:#182642;--fg:#E7EEFB;--muted:#93A3C2;--line:#223253;--accent:#6C9CFF;--good:#4ADE80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--display);margin:0}.muted{color:var(--muted)}.sm{font-size:.82rem}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:flex;gap:4px;background:var(--surface2);padding:4px;border-radius:12px}.seg button{border:0;background:none;color:var(--muted);font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hero{background:linear-gradient(135deg,#1D4ED8,#0F9488);color:#fff;padding:18px;border:0}.hero .big{font:700 2.3rem/1 var(--display);margin:6px 0}.hero p{opacity:.92}
+.poster{position:relative;height:150px;background:linear-gradient(135deg,var(--g1),var(--g2));display:grid;place-items:center;color:#fff}
+.poster .t{position:absolute;left:14px;bottom:12px;font:600 1.05rem var(--display);text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.play{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;text-decoration:none}.play i{border-left:16px solid #0E1A33;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.body{padding:14px 16px 16px}.price{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}.price s{color:var(--muted)}.price b{font:700 1.5rem var(--display)}
+.save{font-size:.78rem;font-weight:700;color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface));padding:3px 9px;border-radius:999px}
+.pick{margin-top:12px;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--accent);background:none;color:var(--accent);font:600 1rem var(--body);cursor:pointer}.pick[aria-pressed=true]{background:var(--accent);color:#fff}
+.dock{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.dock b{font:700 1.4rem var(--display)}
+.note{padding:12px 14px;border-radius:12px;background:var(--surface2);font-size:.88rem}ul{margin:6px 0 0;padding-left:18px}
+</style>
+<script src="activities.js"></script>
+</head>
+<body><div class="wrap" id="app"></div>
+<script>
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+const host=(q.get('o')||'').replace(/[<>&"']/g,'').slice(0,40);
+let L=(q.get('l')||(navigator.language||'es').slice(0,2))==='en'?'en':'es';
+let sel=new Set(),kids=0;
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const TX={es:{hi:'Ahorra mientras disfrutas tu viaje',upto:'Hasta',cash:'dinero para gastar',tours:'en actividades',ad:'Adultos',kid:'Niños',per:'por persona · agencia → con nosotros',add:'Agregar a mi ahorro',added:'Agregado',save:'Tu ahorro',host:'Tu anfitrión',kids:'Niños en el viaje',req:'Qué esperar en la presentación',r:['Dura aproximadamente '+BRAND.durMin+' minutos.','Asisten ambos, casados o viviendo juntos, mayores de '+BRAND.minAge+'.','Traer identificación de ambos y dos tarjetas de crédito. No se cobra nada.'],ask:'Para reservar, pídele a tu anfitrión el QR de tu reservación.'},
+en:{hi:'Save while you enjoy your stay',upto:'Up to',cash:'spending money',tours:'on activities',ad:'Adults',kid:'Children',per:'per person · agency → with us',add:'Add to my savings',added:'Added',save:'Your savings',host:'Your host',kids:'Children traveling',req:'What to expect at the presentation',r:['About '+BRAND.durMin+' minutes.','Both attend, married or living together, over '+BRAND.minAge+'.','Bring ID for both and two credit cards. Nothing is charged.'],ask:'To book, ask your host for your reservation QR.'}};
+function maxSave(){return ACTS.reduce((s,a)=>s+2*(a.n-a.p),0)+BRAND.leisure}
+function selSave(){return ACTS.filter(a=>sel.has(a.id)).reduce((s,a)=>s+2*(a.n-a.p)+(a.nk?kids*(a.nk-a.pk):0),0)}
+function draw(){
+ const t=TX[L];
+ $('app').innerHTML=`<div class="row"><h1 style="font-size:1.2rem">Welcome</h1><div class="seg"><button data-l="es" aria-pressed="${L==='es'}">ES</button><button data-l="en" aria-pressed="${L==='en'}">EN</button></div></div>
+ ${host?`<p class="muted sm">${t.host}: <b>${host}</b></p>`:''}
+ <div class="card hero"><span class="sm">${t.hi}</span><div class="big num">${t.upto} ${money(maxSave())}</div><p>${money(BRAND.leisure)} ${t.cash} + ${money(maxSave()-BRAND.leisure)} ${t.tours}</p></div>
+ <div class="card" style="padding:14px 16px"><div class="row"><b>${t.kids}</b><div class="row" style="gap:8px"><button class="pick" style="width:44px;margin:0;min-height:40px" data-k="-1">−</button><b class="num">${kids}</b><button class="pick" style="width:44px;margin:0;min-height:40px" data-k="1">+</button></div></div></div>
+ ${ACTS.map(a=>{const on=sel.has(a.id);return `<article class="card"><div class="poster" style="--g1:${a.g1};--g2:${a.g2}"><a class="play" href="${a.video}" target="_blank" rel="noopener" aria-label="Video"><i></i></a><span class="t">${a[L]}</span></div><div class="body"><p class="muted sm">${L==='en'?a.den:a.des}</p>
+ <div class="price"><span class="sm muted" style="min-width:64px">${t.ad}</span><s class="num">${money(a.n)}</s><b class="num">${money(a.p)}</b><span class="save num">−${money(a.n-a.p)}</span></div>
+ ${a.nk?`<div class="price"><span class="sm muted" style="min-width:64px">${t.kid}</span><s class="num">${money(a.nk)}</s><b class="num" style="font-size:1.2rem">${money(a.pk)}</b><span class="save num">−${money(a.nk-a.pk)}</span></div>`:''}
+ <p class="muted sm">${t.per}</p><button class="pick" data-a="${a.id}" aria-pressed="${on}">${on?'✓ '+t.added:t.add}</button></div></article>`}).join('')}
+ <div class="card" style="padding:14px 16px"><b>${t.req}</b><ul>${t.r.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="note">${t.ask}</div>
+ <div class="dock"><span class="muted sm">${t.save}</span><b class="num">${money(selSave()+BRAND.leisure)}</b></div>`;
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{L=b.dataset.l;draw()});
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.a)?sel.delete(b.dataset.a):sel.add(b.dataset.a);draw()});
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kids=Math.max(0,Math.min(6,kids+ +b.dataset.k));draw()});
+}
+draw();
+</script></body></html>
