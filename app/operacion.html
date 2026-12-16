@@ -459,7 +459,7 @@ function renderGuion(){
 document.querySelectorAll('.nav-item').forEach(i=>i.onclick=()=>setTab(i.dataset.tab));
 
 // ---------- Auth ----------
-const ROLE_LABEL = {hostess:'Hostess', gerente_marketing_hotel:'Gerente de marketing', direccion_marketing:'Dirección de marketing', admin:'Administración'};
+const ROLE_LABEL = {hostess:'Hostess', gerente_marketing_hotel:'Gerente de marketing', direccion_marketing:'Dirección de marketing', admin:'Administración', opc:'OPC'};
 function showLogin(msg){ document.body.classList.remove('authed'); $('loginScreen').style.display='flex'; showMsg('loginError', msg||''); }
 async function onSession(s){
   session = s;
@@ -475,6 +475,12 @@ async function onSession(s){
     await sb.auth.signOut(); return;
   }
   profile = data;
+  if(profile.role==='opc'){
+    showLogin('Tu usuario es de OPC: esta pantalla es para hostess y gerentes. Tu app está en opc.html.');
+    await sb.auth.signOut();
+    setTimeout(()=>{ location.href='opc.html'; }, 2500);
+    return;
+  }
   $('loginScreen').style.display='none';
   document.body.classList.add('authed');
   $('sessionLine').innerHTML = '<b>'+esc(ROLE_LABEL[profile.role]||profile.role)+'</b> · '+esc(s.user.email||'');
