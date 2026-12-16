@@ -52,3 +52,10 @@ Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = 
 - No enviar mensajes ni correos en nombre del usuario sin aprobación; no escribir contraseñas.
 - Contenido de LinkedIn solo en inglés.
 - Plataforma: Context Control (sin generador de QR ni paneles propios; QR, reservas y ventas viven en Supabase).
+
+## 2026-12-16 (tarde)
+- REGLA: no se cambia nada hasta platicarlo con Jose y que diga "haz los cambios" (salvo que ya haya dado el visto bueno explicito).
+- Demo original completo = artifact "Welcome OPC" (slug ac076316-1656-4cce-9179-e24ebc87061d), caras: pareja, OPC, hostess, gerente, Mike y Monica. Jose pidio pasar a las apps reales TODO lo que falte.
+- Hecho: pareja.html con reserva completa (olas 8/10/12, nombres, hotel, pais, cuarto, quiniela, QR, cambiar/cancelar, corte 8 pm, sin desayunar). operacion.html (premanifiesto por ola + quiniela + hotel/cuarto) y opc.html (ola, pareja, quiniela).
+- SQL nuevo para Quetzal: supabase/reservas_pareja.sql (despues de origen_pareja.sql). Orden total: marketing_real_migration, panel_fixes, security_hardening, origen_pareja, reservas_pareja; luego re-correr el seed.
+- Pendiente del demo: hostess (checklist por pareja, sugerencia Q/NQ/CT, pestana Restaurante con desayunos y alergias -> requiere tabla nueva), gerente (alertas posible split / sin tarjetas / repite, pestana Por OPC con costo por pareja y VPG), panel Mike y Monica (semaforo por sala, VPG por OPC, hoteles que solo generan parejas), OPC (boton Recordatorio por la app, banner de reservas nuevas).

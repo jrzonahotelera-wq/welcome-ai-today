@@ -149,7 +149,38 @@ $$;
 revoke all on function public.mkt_guest_cancel(text) from public;
 grant execute on function public.mkt_guest_cancel(text) to anon, authenticated;
 
--- 5. Verificacion
+-- 5. El premanifiesto ahora trae horario (ola), nombres, hotel/cuarto del huesped, quiniela e idioma
+create or replace view public.mkt_premanifest
+with (security_invoker = true) as
+select c.tour_date,
+       cr.room_hotel_id,
+       public.mkt_hotel_name(cr.room_hotel_id) as room_name,
+       c.id                                    as couple_id,
+       c.guest_name,
+       c.guest_phone,
+       c.opc_id,
+       public.mkt_opc_name(c.opc_id)           as opc_name,
+       c.hotel_id                              as origin_hotel_id,
+       public.mkt_hotel_name(c.hotel_id)       as origin_hotel_name,
+       c.status,
+       c.restaurant_checkin_at,
+       c.hostess_checkin_at,
+       c.qualified,
+       c.notes,
+       c.tour_time,
+       c.partner_name,
+       c.guest_hotel,
+       c.guest_country,
+       c.guest_room,
+       c.is_quiniela,
+       c.guest_lang,
+       c.origen
+from public.mkt_couples c
+join public.mkt_couple_room cr on cr.couple_id = c.id
+where cr.room_hotel_id is not null
+  and c.status <> 'cancelada';
+
+-- 6. Verificacion
 select 'columnas' as cosa, count(*) as n from information_schema.columns
  where table_schema = 'public' and table_name = 'mkt_couples'
    and column_name in ('tour_time','partner_name','guest_hotel','guest_country','guest_room','is_quiniela','guest_lang')

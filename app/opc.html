@@ -425,7 +425,7 @@ function renderParejas(){
   const days = Object.keys(groups).sort((x,y)=>{ const fx = x>=today, fy = y>=today; if(fx!==fy) return fx?-1:1; return fx ? (x<y?-1:1) : (x<y?1:-1); });
   box.innerHTML = days.map(d => `<div><div class="day-label">${esc(fmtDay(d))} <span class="muted" style="font-weight:600;text-transform:none">· ${groups[d].length}</span></div><div class="stack" style="gap:8px;margin-top:6px">` +
     groups[d].map(c => `<button type="button" class="card item" data-id="${esc(c.id)}">
-      <div class="top"><div class="n">${esc(c.guest_name||'(sin nombre)')}</div>${pillFor(c)}</div>
+      <div class="top"><div class="n">${esc(c.guest_name||'(sin nombre)')}${c.partner_name?' &amp; '+esc(c.partner_name):''}</div>${pillFor(c)}</div>${(c.tour_time||c.is_quiniela)?'<div class="m">'+(c.tour_time?'Ola de las <b>'+esc(c.tour_time)+(parseInt(c.tour_time,10)>=12?' PM':' AM')+'</b>':'')+(c.guest_hotel?' · '+esc(c.guest_hotel):'')+(c.is_quiniela?' · <b>Quiniela</b> (4 pax)':'')+'</div>':''}
       <div class="m">Rest.: <b>${esc(fmtTime(c.restaurant_checkin_at))}</b> · Sala: <b>${esc(fmtTime(c.hostess_checkin_at))}</b>${c.qualified===true?' · <span style="color:var(--good)"><b>Calificada</b></span>':''}</div>
     </button>`).join('') + '</div></div>').join('');
   box.querySelectorAll('.item').forEach(b => b.onclick = () => openCouple(b.dataset.id, b));

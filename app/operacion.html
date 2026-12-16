@@ -353,12 +353,27 @@ function renderPre(){
     const sentHtml = sent ? `<div class="sent-ok">✔ Enviado a las ${esc(fmtTime(st.last_sent_at))}${st.sent_by_name?' por '+esc(st.sent_by_name):''}</div>` : '<div class="sent-pend">Pendiente de enviar</div>';
     const btn = canSend() ? `<button class="primary-btn send-btn" onclick="sendPre('${esc(g.id)}',this)">${sent?'Reenviar':'Enviar premanifiesto'}</button>` : '';
     const list = [...g.list].sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || String(a.guest_name).localeCompare(String(b.guest_name),'es'));
-    const body = list.map(r=>{
+    const tl = x => x ? x+(parseInt(x,10)>=12?' PM':' AM') : '';
+    const ola = x => x.tour_time ? x.tour_time : 'sin hora';
+    const waves = {}; list.forEach(r=>{ (waves[ola(r)] = waves[ola(r)] || []).push(r); });
+    const wkeys = Object.keys(waves).sort((a,b)=>(parseInt(a,10)||99)-(parseInt(b,10)||99));
+    const card = r=>{
       const st2 = STATUS_LABEL[r.status] ? r.status : 'invitada';
-      return `<div class="prow"><div class="l1"><div class="nm">${esc(r.guest_name||'(sin nombre)')}</div><span class="chip ${st2}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
-        <div class="l2"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>
+      const nm = r.partner_name ? esc(r.guest_name)+' &amp; '+esc(r.partner_name) : esc(r.guest_name||'(sin nombre)');
+      const flags = [];
+      if(r.is_quiniela) flags.push('<span class="chip confirmada">Quiniela · 4 pax</span>');
+      if(r.origen==='qr_opc') flags.push('<span class="chip invitada">Se invitó sola</span>');
+      if(r.guest_lang) flags.push('<span class="chip invitada">'+(r.guest_lang==='en'?'EN':'ES')+'</span>');
+      const hot = r.guest_hotel ? '<div>Hotel: <b>'+esc(r.guest_hotel)+(r.guest_room?' · cuarto '+esc(r.guest_room):'')+(r.guest_country?' · '+esc(r.guest_country):'')+'</b></div>' : '';
+      return `<div class="prow"><div class="l1"><div class="nm">${nm}</div><span class="chip ${st2}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
+        ${flags.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">'+flags.join('')+'</div>':''}
+        <div class="l2"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>${hot}
         <div>Tel: <b class="num">${esc(last4(r.guest_phone))}</b></div>
         <div>Restaurante: <b class="num">${esc(fmtTime(r.restaurant_checkin_at))}</b></div><div>Sala: <b class="num">${esc(fmtTime(r.hostess_checkin_at))}</b></div></div></div>`;
+    };
+    const body = wkeys.map(k=>{
+      const w = waves[k], q = w.filter(x=>x.is_quiniela).length;
+      return '<div style="margin:12px 0 4px;font-weight:700">'+(k==='sin hora'?'Sin hora asignada':'Ola de las '+tl(k))+' · '+w.length+(w.length===1?' pareja':' parejas')+(q?' · '+q+' quiniela':'')+'</div>'+w.map(card).join('');
     }).join('') || '<div class="prow" style="color:var(--muted);font-size:12.5px">Sin parejas para esta sala.</div>';
     return `<div class="room-card"><div class="room-top"><div><div class="room-name">${esc(g.name||'Sala')}</div>${sentHtml}</div>${btn}</div>
       <div class="cnt-row">
