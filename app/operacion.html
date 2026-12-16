@@ -88,7 +88,7 @@
   .room-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
   .room-name{font-size:16px;font-weight:800;}
   .sent-ok{font-size:11.5px;color:var(--green);margin-top:3px;} .sent-pend{font-size:11.5px;color:var(--gold);margin-top:3px;font-weight:700;}
-  .cnt-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px;}
+  .cnt-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 6px;}
   .send-btn{width:auto;padding:10px 14px;font-size:12px;flex:none;}
   .prow{border-top:1px solid var(--border);padding:10px 0;}
   .prow .l1{display:flex;justify-content:space-between;gap:8px;align-items:center;}
@@ -219,6 +219,31 @@ async function setOrigen(o){
     else { toast('Origen guardado'); document.querySelectorAll('#result .orig button').forEach(b=>b.classList.toggle('active', b.dataset.o===o)); }
   }catch(e){ toast('Error: '+(e&&e.message||e)); }
 }
+// ---------- Recepción de la pareja (lista antes de enviar a sala) ----------
+const CARDS=['Visa','Mastercard','Amex','Otra'];
+const RCHK=['Identificación de ambos','Casados o viven juntos','Edad cumple','Presentó ambas tarjetas (solo el tipo)','Sin tour pagado que choque','Regalos confirmados','Firma digital'];
+function recepcionHtml(){
+  return '<div class="recep" style="text-align:left;margin-top:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:12px"><b>Recibir a la pareja</b>'+
+   RCHK.map((c,i)=>'<label style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><input type="checkbox" data-rc="'+i+'" style="width:22px;height:22px;flex:none"><span>'+esc(c)+'</span></label>').join('')+
+   '<div class="sm" style="margin-top:8px">Tipo de cada tarjeta (nunca el número)</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+
+   [1,2].map(n=>'<select data-card="'+n+'" class="sel"><option value="">Tarjeta '+n+'</option>'+CARDS.map(c=>'<option>'+c+'</option>').join('')+'</select>').join('')+'</div>'+
+   '<div class="sm" id="rsug" style="margin:8px 0"></div>'+
+   '<div class="seg" id="rqnq" style="margin:6px 0"><button data-q="Q">Q</button><button data-q="NQ">NQ</button><button data-q="CT">CT</button></div>'+
+   '<div class="sm" style="opacity:.8">Q = califica · NQ = no califica · CT = cortesía. Por ahora la elección es de apoyo en pantalla; la guarda tu gerente en sala.</div></div>';
+}
+function wireRecepcion(root){
+  const box=root.querySelector('.recep'); if(!box) return;
+  const calc=()=>{
+    const ck=[...box.querySelectorAll('[data-rc]')].map(x=>x.checked), cards=[...box.querySelectorAll('[data-card]')].map(x=>x.value).filter(Boolean);
+    const okAll=ck.slice(0,3).every(Boolean)&&cards.length===2;
+    const sug=okAll?'Q':(cards.length<2?'CT':'NQ');
+    box.querySelector('#rsug').innerHTML='Sugerencia: <b>'+sug+'</b>'+(okAll?' (documentos y 2 tarjetas completos)':cards.length<2?' (faltan tarjetas: entra como NQ o CT)':' (falta algún requisito)');
+    box.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('active',b.dataset.q===sug&&!box.dataset.manual));
+  };
+  box.querySelectorAll('[data-rc],[data-card]').forEach(x=>x.onchange=calc);
+  box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{box.dataset.manual='1';box.querySelectorAll('[data-q]').forEach(y=>y.classList.toggle('active',y===b))});
+  calc();
+}
 function showResult(ok, data){
   const el = $('result'); el.className = 'result ' + (ok ? 'ok' : 'bad'); el.style.display = 'block';
   const who = ok && data ? `<div class="who">
@@ -228,7 +253,9 @@ function showResult(ok, data){
       ${data.room_hotel?'<div><span>Sala:</span> <b>'+esc(data.room_hotel)+'</b></div>':''}
       ${data.status?'<div><span class="chip '+esc(data.status)+'">'+esc(STATUS_LABEL[data.status]||data.status)+'</span></div>':''}</div>` : '';
   const orig = ok && data && lastToken ? `<div class="orig"><div class="sm">Origen de la pareja</div>${ORIGENES.map(o=>`<button type="button" data-o="${o[0]}">${o[1]}</button>`).join('')}</div>` : '';
-  el.innerHTML = `<div class="big">${ok?'✅':'⛔'}</div><div class="msg">${esc((data&&data.message)||(ok?'Llegada registrada':'No se pudo registrar'))}</div>${who}${orig}`;
+  const rec = ok && data && stage==='sala' ? recepcionHtml() : '';
+  el.innerHTML = `<div class="big">${ok?'✅':'⛔'}</div><div class="msg">${esc((data&&data.message)||(ok?'Llegada registrada':'No se pudo registrar'))}</div>${who}${orig}${rec}`;
+  wireRecepcion(el);
   el.querySelectorAll('.orig button').forEach(b=>b.onclick=()=>setOrigen(b.dataset.o));
   if(navigator.vibrate) try{ navigator.vibrate(ok?80:[120,60,120]); }catch(e){}
 }
@@ -348,7 +375,7 @@ function renderPre(){
   if(!gs.length){ $('preBody').innerHTML = '<div class="empty-state"><div class="ic">📭</div>No hay parejas esperadas para esta fecha.</div>'; return; }
   const order = {llego_sala:0, llego_restaurante:1, confirmada:2, invitada:3, no_show:4, cancelada:5};
   $('preBody').innerHTML = gs.map(g=>{
-    const c = counts(g.list), st = statusRows.find(s=>s.room_hotel_id===g.id);
+    const c = counts(g.list), bk = g.list.filter(x=>x.status==='llego_restaurante'||x.status==='llego_sala').reduce((n,x)=>n+(x.is_quiniela?4:2)+1,0), st = statusRows.find(s=>s.room_hotel_id===g.id);
     const sent = st && st.last_sent_at;
     const sentHtml = sent ? `<div class="sent-ok">✔ Enviado a las ${esc(fmtTime(st.last_sent_at))}${st.sent_by_name?' por '+esc(st.sent_by_name):''}</div>` : '<div class="sent-pend">Pendiente de enviar</div>';
     const btn = canSend() ? `<button class="primary-btn send-btn" onclick="sendPre('${esc(g.id)}',this)">${sent?'Reenviar':'Enviar premanifiesto'}</button>` : '';
@@ -380,6 +407,7 @@ function renderPre(){
         <div class="mbox"><div class="ml">Esperadas</div><div class="mv num">${c.esp}</div></div>
         <div class="mbox"><div class="ml">Restaurante</div><div class="mv num" style="color:var(--gold)">${c.rest}</div></div>
         <div class="mbox"><div class="ml">En sala</div><div class="mv num" style="color:var(--green)">${c.sala}</div></div>
+        <div class="mbox"><div class="ml">Desayunos</div><div class="mv num">${bk}</div></div>
         <div class="mbox"><div class="ml">No-show</div><div class="mv num" style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</div></div></div>${body}</div>`;
   }).join('');
 }
