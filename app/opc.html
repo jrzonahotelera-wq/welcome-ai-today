@@ -443,8 +443,8 @@ function openCouple(id, opener){
     <div id="sheetMsgs" class="stack"></div></div>`:''}`;
   wireQr($('sheetBody'), c, 's');
   const draw = () => { const w=$('sheetMsgs'); if(!w) return;
-    w.innerHTML = keys.map(k=>`<div class="card stack" style="gap:8px"><b class="sm">${esc(MSG[k].title)}</b><div class="msgbox">${esc(fillMsg(k, UI.msgLang, c))}</div><button class="btn sm" type="button" data-k="${k}">Copiar</button></div>`).join('');
-    w.querySelectorAll('button').forEach(b => b.onclick = () => copyText(fillMsg(b.dataset.k, UI.msgLang, c), 'Mensaje copiado'));
+    w.innerHTML = keys.map(k=>`<div class="card stack" style="gap:8px"><b class="sm">${esc(MSG[k].title)}</b><div class="msgbox">${esc(fillMsg(k, UI.msgLang, c))}</div><div class="row" style="gap:8px"><button class="btn sm" type="button" data-k="${k}" data-send="1">Enviar por la app</button><button class="btn sm ghost" type="button" data-k="${k}">Copiar</button></div></div>`).join('');
+    w.querySelectorAll('button').forEach(b => b.onclick = async () => { const txt = fillMsg(b.dataset.k, UI.msgLang, c); if(!b.dataset.send){ copyText(txt, 'Mensaje copiado'); return; } b.disabled = true; try{ const {data,error} = await sb.rpc('mkt_opc_send_message',{p_couple_id:c.id, p_body:txt}); toast(error ? 'No se pudo enviar: '+error.message : (data&&data.message)||'Enviado por la app'); }catch(e){ toast('No se pudo enviar'); } b.disabled = false; });
     $('sheetBody').querySelectorAll('[data-ml]').forEach(b => b.setAttribute('aria-pressed', UI.msgLang===b.dataset.ml)); };
   $('sheetBody').querySelectorAll('[data-ml]').forEach(b => b.onclick = () => { UI.msgLang = b.dataset.ml; draw(); });
   draw();

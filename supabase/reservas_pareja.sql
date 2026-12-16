@@ -187,3 +187,53 @@ select 'columnas' as cosa, count(*) as n from information_schema.columns
 union all
 select 'funciones', count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname in ('mkt_guest_reserve','mkt_guest_cancel');
+
+-- 7. Mensajes del OPC a la pareja POR LA APP (sin WhatsApp)
+create table if not exists public.mkt_couple_messages (
+  id         uuid primary key default gen_random_uuid(),
+  couple_id  uuid not null references public.mkt_couples (id) on delete cascade,
+  body       text not null check (length(body) between 1 and 600),
+  created_at timestamptz not null default now()
+);
+alter table public.mkt_couple_messages enable row level security;
+revoke all on public.mkt_couple_messages from anon, authenticated;
+
+create or replace function public.mkt_opc_send_message(p_couple_id uuid, p_body text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_ok boolean;
+begin
+  select true into v_ok from public.mkt_couples c
+   where c.id = p_couple_id and c.opc_id = public.mkt_my_opc_id();
+  if v_ok is not true then
+    return jsonb_build_object('ok', false, 'message', 'Esa pareja no es tuya.');
+  end if;
+  if btrim(coalesce(p_body, '')) = '' or length(p_body) > 600 then
+    return jsonb_build_object('ok', false, 'message', 'Mensaje vacio o muy largo.');
+  end if;
+  insert into public.mkt_couple_messages (couple_id, body) values (p_couple_id, btrim(p_body));
+  return jsonb_build_object('ok', true, 'message', 'Enviado por la app.');
+end;
+$$;
+revoke all on function public.mkt_opc_send_message(uuid, text) from public;
+grant execute on function public.mkt_opc_send_message(uuid, text) to authenticated;
+
+create or replace function public.mkt_guest_messages(p_qr_token text)
+returns table (body text, created_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.body, m.created_at
+  from public.mkt_couple_messages m
+  join public.mkt_couples c on c.id = m.couple_id
+  where c.qr_token = btrim(coalesce(p_qr_token, ''))
+  order by m.created_at desc
+  limit 20;
+$$;
+revoke all on function public.mkt_guest_messages(text) from public;
+grant execute on function public.mkt_guest_messages(text) to anon, authenticated;
