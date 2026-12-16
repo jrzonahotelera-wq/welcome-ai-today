@@ -52,7 +52,7 @@
     const n = ri(190,215);   // ~15 parejas entran a cada sala por dia (12 a 20), ~80% llegan
     for(let i=0;i<n;i++){
       // Primero la sala (reparto parejo); ~80% vienen del propio hotel de la sala y ~20% de hoteles que solo mandan parejas.
-      const W = {'Secrets Moxché':3,'Secrets Akumal':1.9,'Dreams Natura':1.6,'Secrets Mirabel':1.8,'Secrets Playa Blanca':1.8,'Hyatt Ziva Cancún':0.5}, tw = rooms.reduce((a,z)=>a+(W[z.name]||1),0); let ww = rnd()*tw, room = rooms[0]; for(const z of rooms){ ww -= (W[z.name]||1); if(ww<=0){ room = z; break; } }
+      const W = {'Secrets Moxché':3,'Secrets Akumal':1.9,'Dreams Natura':1.6,'Secrets Mirabel':1.8,'Secrets Maroma':1.8,'Secrets Playa Blanca':1.8,'Hyatt Ziva Cancún':0.5}, tw = rooms.reduce((a,z)=>a+(W[z.name]||1),0); let ww = rnd()*tw, room = rooms[0]; for(const z of rooms){ ww -= (W[z.name]||1); if(ww<=0){ room = z; break; } }
       const feeders = hotels.filter(z=>!z.has_sales_room && roomOf[z.id]===room.id);
       const h = (feeders.length && rnd()<0.2) ? pick(feeders) : room;
       const o = pick(active.filter(z=>z.hotel_id===h.id).length ? active.filter(z=>z.hotel_id===h.id) : active);
@@ -112,7 +112,7 @@
   })();
   // Volumen mensual por sala (USD, mes completo): promedio de los rangos que dio Dirección. Las demás salas quedan con su valor natural.
   (function fixVolumen(){
-    const T = {'Secrets Moxché':5.5e6,'Secrets Akumal':3.7e6,'Dreams Natura':3.0e6,'Hyatt Ziva Cancún':0.9e6,'Secrets Playa Blanca':3.3e6,'Secrets Mirabel':3.35e6};
+    const T = {'Secrets Moxché':5.5e6,'Secrets Akumal':3.7e6,'Dreams Natura':3.0e6,'Hyatt Ziva Cancún':0.9e6,'Secrets Playa Blanca':3.3e6,'Secrets Mirabel':3.35e6,'Secrets Maroma':3.35e6};
     const dom = now.getDate(), doy = Math.max(1,Math.round((now-new Date(now.getFullYear(),0,0))/86400000));
     const tgt = {hoy:T0=>T0/30*0.75, mes:T0=>T0*dom/30, anio:T0=>T0*doy/30.4};
     rooms.forEach(rm=>{ const T0 = T[rm.name]; if(!T0) return;
