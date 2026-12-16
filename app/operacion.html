@@ -450,9 +450,9 @@ function renderGuion(){
     seg([['es','ES'],['en','EN']],gLang,'data-gl')+
     seg([[false,'No socios · 90 min'],[true,'Socios · 60 min']],gSoc,'data-gs')+
     '<ul style="padding-left:18px">'+lines+'</ul>'+
-    '<b>Lista antes de enviar a sala</b>'+
-    CHECK.map(c=>'<label style="display:flex;gap:10px;margin:10px 0;align-items:flex-start"><input type="checkbox" style="width:22px;height:22px;flex:none"><span>'+esc(c)+'</span></label>').join('')+
+    '<b>Lista antes de enviar a sala (ejemplo para practicar)</b>'+recepcionHtml()+
     '<p style="opacity:.7;font-size:.85rem;margin-top:10px">Nunca captures números de tarjeta. El ritmo, la duración y los requisitos deben decirse igual que los vio la pareja en su invitación.</p>';
+  wireRecepcion($('guionBody'));
   $('guionBody').querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{gLang=b.dataset.gl;renderGuion()});
   $('guionBody').querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gSoc=b.dataset.gs==='true';renderGuion()});
 }
