@@ -1,4 +1,4 @@
-# Welcome AI Today — Estado actual (actualizado 2026-12-14)
+# Welcome AI Today — Estado actual (actualizado 2026-12-15)
 
 ## Qué es
 Welcome AI Today: plataforma de IA para venta de tiempos compartidos (vacation ownership) en el Caribe/México, "de la A a la Z". Fundador: José Luis Rivas González (38 años en tiempo compartido). CTO: Quetzal Rivas (creó Context Control). Idioma de trabajo: español.
@@ -22,6 +22,18 @@ Cada hotel opera 8–12 OPCs (219 en datos de ejemplo).
 - El "envío" del premanifiesto es solo un registro interno; no manda correo ni WhatsApp.
 - Hay datos de prueba por borrar: pareja "Pareja de Prueba Demo" y un envío con nota "PRUEBA - borrar".
 
+## Avances del 2026-12-15 (ya en GitHub, commits b5807d0, d8e0155, 745e163, 495b3d9)
+- URLs reales llevan /app/: https://jrzonahotelera-wq.github.io/welcome-ai-today/app/opc.html (también pareja.html?o=<OPC>, operacion.html, panel-marketing.html). Sin /app/ da 404.
+- opc.html rehecha: 5 pestañas (Inicio con embudo, Parejas, Actividades con video y precios agencia vs. con nosotros ES/EN, Mi QR personal con mensajes listos, Entrenar). activities.js tiene las 5 actividades y BRAND (250 USD ocio, edad mínima 28, 90 min).
+- pareja.html (nueva, sin sesión, ES/EN): hasta 750 USD de ahorro, actividades con video y formulario "Reserva tu visita" que llama a mkt_guest_self_register y muestra el QR.
+- operacion.html: pestaña Guion (guion ES/EN, checklist) y, tras registrar una llegada, botones de ORIGEN de la pareja (mkt_set_couple_origin).
+- panel-marketing.html: tarjetas de zona tocables (Norte/Centro/Sur) → salas de ventas de la zona con ventas de hoy, entraron, cierre % y cancelación %, hoteles que les mandan parejas y resumen de parejas por zona del hotel que las manda. ZONE_ORDER ya incluye Centro. DEMO_DATA=true todavía.
+- supabase/origen_pareja.sql (NO corrido aún): columna mkt_couples.origen (opc_persona, qr_opc, socio, agencia, inhouse, otro_hotel), mkt_guest_self_register (único permiso a anon, máx. 100 por OPC por día, rechaza OPC con nombre repetido), mkt_set_couple_origin, mkt_opc_my_couples con origen, vista mkt_app_generated (parejas por QR del OPC por mes, base del cobro extra).
+- Por qué origen: saber qué parejas vienen de la app para medir el programa y cobrar extra por cada pareja generada por la app.
+
+## SQL por correr en Supabase (lo hará Quetzal; el conector de Claude no tiene permiso sobre el proyecto)
+En este orden: marketing_real_migration.sql, panel_fixes.sql, security_hardening.sql, origen_pareja.sql. Hasta entonces los hoteles reales y el origen no funcionan en vivo.
+
 ## Papel de Context Control hoy
 Los paneles son programáticos (HTML + Supabase + SQL), sin IA; Context Control no corre en ellos. Su lugar: perfiles de contexto como este, Sofía (voz de llamadas), archivos/capturas en Files y el MCP. Idea aprobada en conversación (no construida): botón de voz en el panel de Mónica ("¿cuál fue el mejor OPC?") con un agente que consulta Supabase (cifras por SQL, IA solo redacta) y responde hablando; claves siempre en un servicio intermedio, nunca en la página.
 
@@ -29,6 +41,7 @@ Los paneles son programáticos (HTML + Supabase + SQL), sin IA; Context Control 
 Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = volumen / entraron. Ventas se atribuyen al hotel de origen; la vista por sala las agrupa por sala destino. Hostess no ve ventas.
 
 ## Pendiente
+0) Correr los 4 SQL (arriba). Mañana: marcar en rojo las salas con cancelación sobre el promedio (José Luis dice que el promedio real de las salas está en 15–22 %; definir límite), poner DEMO_DATA=false con datos reales, guardar la reservación de desayuno de la pareja y el desayuno con alergias de la hostess (faltan tablas), agregar tabla por OPC al gerente. Duda abierta: José Luis habla de zonas Norte, Centro y Sur, pero la estructura confirmada arriba dice dos zonas; la migración tiene un hotel en Centro. Confirmar con él.
 1) Borrar datos de prueba. 2) Corregir: el premanifiesto enviado muestra el id del gerente en vez de su nombre. 3) Probar el escaneo con cámara en teléfono. 4) Datos reales solo con contraseñas fuertes (repo público, sin claves secretas). 5) Subir capturas a Context Control > Files (MCP conectado a la org equivocada "Mi secretaria"; reconectar a Welcomeaitoday.com). 6) Agente de voz para Mónica. 7) Confirmar hoteles de Cozumel y rutas de Dreams Sands/Breathless. 8) Revisión legal del aviso de privacidad. Fuera de alcance: Sofía y su dashboard.
 
 ## Reglas que se respetan
