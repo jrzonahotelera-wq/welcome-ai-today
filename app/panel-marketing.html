@@ -210,6 +210,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script>if(new URLSearchParams(location.search).get('demo')==='1')document.write('<script src="demo-panel.js"><\/script>')</script>
 </head>
 <body>
 
@@ -845,6 +846,29 @@ function manCounts(list){
   });
   return c;
 }
+// Semáforo de salas (umbrales de muestra: los define Dirección). Se mide llegaron / esperadas.
+const SEM = {g:0.85, y:0.75};
+function semFor(c, day){
+  if(!c.esp) return {k:'n', lbl:'sin parejas', pct:null};
+  const today = day===todayStr(), hour = new Date().getHours();
+  if(today && hour<12) return {k:'n', lbl:'en curso', pct:c.rest/c.esp};
+  const p = c.rest/c.esp;
+  return p>=SEM.g ? {k:'g', lbl:'verde', pct:p} : p>=SEM.y ? {k:'y', lbl:'amarillo', pct:p} : {k:'r', lbl:'rojo', pct:p};
+}
+const SEM_COLOR = {g:'#2FBF71', y:'#E8B93C', r:'#E5484D', n:'#7C8AA5'};
+const semDot = k => '<i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:'+SEM_COLOR[k]+'"></i>';
+// Alertas del premanifiesto: quiniela, posible split (mismo hotel y ola, cuartos vecinos).
+function roomNum(r){ const n = parseInt(String(r.guest_room||'').replace(/\D/g,''),10); return isNaN(n)?null:n; }
+function splitSus(r, list){
+  const n = roomNum(r); if(n==null) return false;
+  return list.some(o=>o!==r && o.guest_hotel===r.guest_hotel && o.tour_time===r.tour_time && roomNum(o)!=null && Math.abs(roomNum(o)-n)<=1);
+}
+function alertsOf(r, list){
+  const a = [];
+  if(r.is_quiniela) a.push(['Quiniela · 4 pax','ct']);
+  if(splitSus(r, list)) a.push(['Posible split','bad']);
+  return a;
+}
 function renderManifest(){
   if(!$('manRooms')) return;
   showMsg('manWarn', manOk ? '' : 'No se pudo leer el manifiesto (¿falta ejecutar opc_flow.sql o tu rol no tiene acceso?).');
@@ -859,12 +883,15 @@ function renderManifest(){
   $('manKpi').innerHTML = kpiCard('Esperadas', tot.esp, 'todas las salas','') + kpiCard('Llegaron a restaurante', tot.rest, (tot.rest-tot.sala)+' no pasaron a sala', 'gold')
     + kpiCard('Llegaron a sala', tot.sala, tot.esp ? Math.round(tot.sala/tot.esp*100)+'% de esperadas' : '—', 'green')
     + kpiCard('No-show', tot.nos, tot.esp ? Math.round(tot.nos/tot.esp*100)+'% de esperadas' : '', tot.nos?'red':'') + kpiCard('Premanifiestos', sentN+'/'+list.length, sentN<list.length?(list.length-sentN)+' pendientes':'todos enviados', sentN<list.length?'gold':'green', true);
+  { const day = $('manDate').value||todayStr(), cnt = {g:0,y:0,r:0,n:0}; list.forEach(x=>cnt[semFor(manCounts(x.rows), day).k]++);
+    const al = manRows.filter(r=>r.status!=='cancelada' && alertsOf(r, manRows.filter(o=>o.room_hotel_id===r.room_hotel_id)).length).length;
+    $('manKpi').innerHTML += kpiCard('Semáforo de salas', cnt.g+' verdes', cnt.y+' amarillas · '+cnt.r+' rojas'+(cnt.n?' · '+cnt.n+' en curso':''), 'green') + kpiCard('Alertas', al, 'quiniela o posible split', al?'gold':''); }
   if(!list.length){ $('manRooms').innerHTML = '<div class="list">'+emptyHTML('📭','Sin salas de ventas visibles.')+'</div>'; }
   else {
     const body = list.map(x=>{
       const c = manCounts(x.rows), sent = x.st && x.st.last_sent_at;
       const pre = sent ? '<span class="sent">Enviado a las '+esc(fmtTime(x.st.last_sent_at))+'</span>'+(x.st.sent_by_name?'<div class="sub">por '+esc(x.st.sent_by_name)+'</div>':'') : '<span class="pend">Pendiente</span>';
-      return `<tr class="r" onclick="openRoom('${esc(x.id)}')"><td class="l"><b>${esc(x.name)}</b></td><td>${c.esp}</td><td>${c.rest}</td><td style="color:var(--green);font-weight:800">${c.sala}</td><td style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</td><td class="l">${pre}</td></tr>`;
+      return `<tr class="r" onclick="openRoom('${esc(x.id)}')"><td class="l">${semDot(semFor(c, $('manDate').value||todayStr()).k)}<b>${esc(x.name)}</b></td><td>${c.esp}</td><td>${c.rest}</td><td style="color:var(--green);font-weight:800">${c.sala}</td><td style="color:${c.nos?'var(--red)':'inherit'}">${c.nos}</td><td class="l">${pre}</td></tr>`;
     }).join('');
     $('manRooms').innerHTML = `<div class="tbl-wrap"><table class="opc-tbl man"><thead><tr><th class="l">Sala de ventas</th><th>Esperadas</th><th>Restaurante</th><th>Sala</th><th>No-show</th><th class="l">Premanifiesto</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
@@ -895,11 +922,20 @@ function openRoom(id){
   $('dSub').textContent = fmtDay($('manDate').value) + ' · ' + (st && st.last_sent_at ? 'premanifiesto enviado a las '+fmtTime(st.last_sent_at)+(st.sent_by_name?' por '+st.sent_by_name:'') : 'premanifiesto pendiente');
   let body = `<div class="stat-grid"><div class="stat-box"><div class="l">Esperadas</div><div class="v num">${c.esp}</div></div><div class="stat-box"><div class="l">Restaurante</div><div class="v num">${c.rest}</div></div><div class="stat-box"><div class="l">Sala</div><div class="v num" style="color:var(--green)">${c.sala}</div></div></div><div class="divider-label">Parejas (${list.length})</div>`;
   if(!list.length) body += emptyHTML('📭','Sin parejas para esta sala en la fecha.');
-  list.forEach(r=>{
-    const s = STATUS_LABEL[r.status] ? r.status : 'invitada';
-    body += `<div class="couple-row"><div class="couple-top"><div class="couple-name">${esc(r.guest_name||'(sin nombre)')}</div><span class="chip ${s}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
-      <div class="couple-detail"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>
-      <div>Restaurante: <b>${esc(fmtTime(r.restaurant_checkin_at))}</b></div><div>Sala: <b>${esc(fmtTime(r.hostess_checkin_at))}</b></div></div></div>`;
+  const tl = x => x ? x+(parseInt(x,10)>=12?' PM':' AM') : '';
+  const waves = {}; list.forEach(r=>{ const k = r.tour_time||'sin hora'; (waves[k]=waves[k]||[]).push(r); });
+  Object.keys(waves).sort((a,b)=>(parseInt(a,10)||99)-(parseInt(b,10)||99)).forEach(k=>{
+    body += '<div class="divider-label drawer-sec">'+(k==='sin hora'?'Sin hora asignada':'Ola de las '+tl(k))+' · '+waves[k].length+' parejas</div>';
+    waves[k].forEach(r=>{
+      const s = STATUS_LABEL[r.status] ? r.status : 'invitada';
+      const al = alertsOf(r, rows).map(a=>'<span class="chip '+(a[1]==='bad'?'no_show':'confirmada')+'" style="margin-right:6px">'+esc(a[0])+'</span>').join('');
+      const nm = r.partner_name ? esc(r.guest_name)+' &amp; '+esc(r.partner_name) : esc(r.guest_name||'(sin nombre)');
+      body += `<div class="couple-row"><div class="couple-top"><div class="couple-name">${nm}</div><span class="chip ${s}">${esc(STATUS_LABEL[r.status]||r.status||'—')}</span></div>
+        ${al||r.origen==='qr_opc'?'<div style="margin:4px 0">'+al+(r.origen==='qr_opc'?'<span class="chip invitada">Se invitó sola</span>':'')+'</div>':''}
+        <div class="couple-detail"><div>OPC: <b>${esc(r.opc_name||'—')}</b></div><div>Origen: <b>${esc(r.origin_hotel_name||'—')}</b></div>
+        ${r.guest_hotel?'<div>Hotel: <b>'+esc(r.guest_hotel)+(r.guest_room?' · cuarto '+esc(r.guest_room):'')+'</b></div>':''}
+        <div>Restaurante: <b>${esc(fmtTime(r.restaurant_checkin_at))}</b></div><div>Sala: <b>${esc(fmtTime(r.hostess_checkin_at))}</b></div></div></div>`;
+    });
   });
   $('dBody').innerHTML = body;
   $('drawer').classList.add('open'); $('overlay').classList.add('open');
@@ -938,6 +974,15 @@ function moreOpcs(n){ F.opcLimit += n; renderOpcs(); }
 $('mobToggle').onclick = ()=>{ F.full = !F.full; renderOpcs(); };
 
 // ---------- Drawer de OPC ----------
+// Costo por pareja que llega (ejemplo 650-900 USD, depende del incentivo/leisure cash) contra el VPG.
+function costBlock(o, m){
+  if(!DEMO_DATA) return '';
+  let h = 0; for(const ch of String(o.id)) h = (h*31 + ch.charCodeAt(0)) % 251;
+  const cost = 650 + (h % 26)*10, vpg = mv(m,'vpg');
+  if(vpg==null) return '';
+  const ratio = vpg/cost, msg = ratio>=3 ? 'El VPG está muy por encima del costo: el OPC deja dinero.' : ratio>=1.5 ? 'El VPG cubre bien el costo.' : 'El VPG está cerca del costo: hay que apoyar a este OPC.';
+  return '<div class="divider-label drawer-sec">Costo por pareja vs VPG <span class="pbadge">ejemplo</span></div><div class="stat-grid"><div class="stat-box"><div class="l">Costo por pareja</div><div class="v num">'+fmtUsd(cost)+'</div></div><div class="stat-box"><div class="l">VPG</div><div class="v num" style="color:var(--green)">'+fmtUsd(vpg)+'</div></div></div><div class="note sm">'+msg+' El costo cambia con el incentivo (leisure cash) que da cada OPC; a socios solo $150. Las reglas de comisión (3% a 6%) las definen Dirección.</div>';
+}
 function openOpc(id){
   const o = opcs.find(x=>x.id===id); if(!o) return;
   const start = periodStart(), end = todayStr();
@@ -961,7 +1006,7 @@ function openOpc(id){
     <div class="stat-box"><div class="l">VPG (USD)</div><div class="v num">${fmtUsd(mv(m,'vpg'))}</div></div>
     <div class="stat-box"><div class="l">Ventas</div><div class="v num">${fmtN(mv(m,'ventas'))}</div></div>
     <div class="stat-box"><div class="l">Q / Entraron</div><div class="v num">${fmtN(mv(m,'q'))}/${fmtN(mv(m,'entraron'))}</div></div>
-    <div class="stat-box"><div class="l">Volumen (USD)</div><div class="v num" style="color:var(--green)">${fmtUsd(mv(m,'volumen_usd'))}</div></div></div>`:''}<div class="divider-label drawer-sec">Parejas (${list.length}) <span class="pbadge">${esc(perLong())}</span></div>`;
+    <div class="stat-box"><div class="l">Volumen (USD)</div><div class="v num" style="color:var(--green)">${fmtUsd(mv(m,'volumen_usd'))}</div></div></div>${costBlock(r.o, m)}`:''}<div class="divider-label drawer-sec">Parejas (${list.length}) <span class="pbadge">${esc(perLong())}</span></div>`;
   if(!list.length) body += emptyHTML('📭','Este OPC no tiene parejas en el periodo seleccionado.');
   list.forEach(c=>{
     const st = STATUS_LABEL[c.status] ? c.status : 'invitada';

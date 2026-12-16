@@ -67,3 +67,8 @@ Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = 
 - OPC entrenamiento: "mayores de 28" se queda ahi (es guia para el OPC); NO va en la pagina de la pareja.
 - Origen "se invitaron solas" ya funciona; sirve para cobrar extra por pareja generada por la app.
 - Datos demo del OPC (ana.lopez): 2 de 7 llegan en 4 semanas, muy bajo; hacerlo mas creible.
+
+## 2026-12-16 (noche)
+- Modo demo SIN base de datos: panel-marketing.html?demo=1 (carga app/demo-panel.js: 21 hoteles reales, ~60 parejas/dia, OPCs y ventas de ejemplo, cierre 17-25%). operacion.html?demo=1 (hostess, 9 parejas de ejemplo con tokens demo-01..09).
+- Panel: semaforo por sala (verde >=85% de esperadas llegan, amarillo 75-85, rojo <75; umbrales de muestra), alertas (quiniela, posible split), premanifiesto por ola, costo por pareja vs VPG en el detalle del OPC (ejemplo).
+- Pendiente: alergias/desayunos por pareja (tabla nueva), guardar Q/NQ/CT, notificacion push al telefono, Centro como zona, confirmar Breathless.
