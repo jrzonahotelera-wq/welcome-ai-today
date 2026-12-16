@@ -632,7 +632,7 @@ function renderTrain(){
       <p class="muted sm">${trProg()}</p><button class="btn sm ghost" type="button" data-reset style="align-self:flex-start">Reiniciar entrenamiento</button></div>
     <div class="card" style="--i:1"><h3>Lista del turno</h3><p class="muted sm">Se reinicia cada día.</p>${checks}</div>
     ${lessons}
-    <div class="note">Los videos de práctica del entrenamiento se pueden agregar después, sin cambiar esta pantalla.</div></div>`;
+    <div class="note">Los videos de práctica del entrenamiento se pueden agregar después, sin cambiar esta pantalla.</div><div class="card" style="padding:14px 16px;margin-top:12px"><b>¿Quieres ser self-gen?</b><p class="muted sm" style="margin:6px 0 0">Un self-gen es el OPC que, de sus propias parejas invitadas, decide tomar una y llevarla él mismo a la presentación. No es para todos: es un premio. Se necesita buen porcentaje de cierre, buen VPG y buenas ventas, y la aprobación de Mónica Ramos. Quien califica recibe entrenamiento especial para tomar la pareja mejor que un sales rep de la sala.</p></div></div>`;
   const root = $('trainBody');
   root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { TR.open = TR.open===b.dataset.open ? null : b.dataset.open; trSave(); renderTrain(); });
   root.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { const id=b.dataset.done; if(TR.done[id]) delete TR.done[id]; else TR.done[id]=true; trSave(); renderTrain(); renderMes(); });
