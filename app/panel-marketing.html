@@ -501,7 +501,11 @@ function renderZoneNav(){
   if(!F.zone){ det.innerHTML=''; return; }
   const rz=rooms.filter(h=>(h.zone||'Sin zona')===F.zone).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   if(!rz.length){ det.innerHTML='<div class="note">La zona '+esc(F.zone)+' no tiene salas de ventas. Sus hoteles solo mandan parejas a otras salas.</div>'; return; }
-  det.innerHTML = '<div class="section-label"><span>Zona '+esc(F.zone)+' · salas de ventas y hoteles que les mandan parejas</span></div><div class="list cols">'
+  const inZone=rz.flatMap(h=>byRoom.get(h.id)||[]), oz=new Map();
+  inZone.forEach(c=>{ const z=(hb.get(c.hotel_id)||{}).zone||'Sin zona'; if(!oz.has(z)) oz.set(z,[]); oz.get(z).push(c); });
+  const ozRows=zonesOf([...oz.keys()].map(z=>({zone:z}))).map(z=>{ const l=oz.get(z), c2=cancelStat(l), hs=new Set(l.map(c=>c.hotel_id)).size; return '<div class="mbox"><div class="ml">'+esc(z)+'</div><div class="mv num">'+l.length+'</div><div class="zone-sub">'+hs+' hotel'+(hs!==1?'es':'')+' · cancel. '+fmtPct(c2.pct)+'</div></div>'; }).join('');
+  const sumCard = '<div class="zone-card" style="--accent:#A88AE0"><div class="zone-head"><div><div class="zone-name">Parejas que llegan a las salas de '+esc(F.zone)+'</div><div class="zone-sub">Por zona del hotel que las manda · '+per+' · '+inZone.length+' en total</div></div></div><div class="mrow">'+(ozRows||'<div class="zone-sub">Sin parejas en este periodo.</div>')+'</div></div>';
+  det.innerHTML = sumCard + '<div class="section-label"><span>Zona '+esc(F.zone)+' · salas de ventas y hoteles que les mandan parejas</span></div><div class="list cols">'
     + rz.map(h=>{
       const m=mr.get(h.id), cl=byRoom.get(h.id)||[], cs=cancelStat(cl);
       const feeders=routes.filter(r=>r.room_hotel_id===h.id).map(r=>hb.get(r.origin_hotel_id)).filter(Boolean)
