@@ -23,9 +23,13 @@ h1,h2{font-family:var(--display);margin:0}.muted{color:var(--muted)}.sm{font-siz
 .pick{margin-top:12px;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--accent);background:none;color:var(--accent);font:600 1rem var(--body);cursor:pointer}.pick[aria-pressed=true]{background:var(--accent);color:#fff}
 .dock{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
 .dock b{font:700 1.4rem var(--display)}
+.f{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:1rem var(--body);padding:0 12px;margin-top:8px}.go{width:100%;min-height:50px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 1rem var(--body);cursor:pointer}.go:disabled{opacity:.6}.err{color:#B91C1C;font-size:.86rem;margin-top:8px}.qrbox{background:#fff;border-radius:12px;padding:12px;display:grid;place-items:center;margin-top:10px}.qrbox svg{width:220px;height:220px}
 .note{padding:12px 14px;border-radius:12px;background:var(--surface2);font-size:.88rem}ul{margin:6px 0 0;padding-left:18px}
 </style>
 <script src="activities.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body><div class="wrap" id="app"></div>
 <script>
@@ -34,9 +38,16 @@ const q=new URLSearchParams(location.search);
 const host=(q.get('o')||'').replace(/[<>&"']/g,'').slice(0,40);
 let L=(q.get('l')||(navigator.language||'es').slice(0,2))==='en'?'en':'es';
 let sel=new Set(),kids=0;
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let reg={name:'',phone:'',date:todayStr(),busy:false,err:'',token:''};
+let sb=null;try{if(window.supabase&&typeof SUPABASE_URL!=='undefined')sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){}
+const qa=v=>String(v).replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function qrSvg(t){const q=qrcode(0,'M');q.addData(t,'Byte');q.make();return q.createSvgTag({cellSize:6,margin:0,scalable:true})}
+async function submitReg(){const t=TX[L];if(!sb||!host){reg.err=t.rfail;draw();return}if(!reg.name.trim()){reg.err=t.rn;draw();return}reg.busy=true;reg.err='';draw();try{const {data,error}=await sb.rpc('mkt_guest_self_register',{p_opc_name:host,p_guest_name:reg.name,p_guest_phone:reg.phone,p_tour_date:reg.date});if(error||!data||data.ok!==true){reg.err=(data&&data.message)||t.rfail}else{reg.token=data.qr_token}}catch(e){reg.err=t.rfail}reg.busy=false;draw()}
+function regCard(t){if(!host)return '';if(reg.token)return '<div class="card" style="padding:14px 16px"><b>'+t.rok+'</b><div class="qrbox">'+qrSvg(reg.token)+'</div></div>';return '<div class="card" style="padding:14px 16px"><b>'+t.rt+'</b><input class="f" id="rn" placeholder="'+t.rn+'" value="'+qa(reg.name)+'" autocomplete="name"><input class="f" id="rp" type="tel" placeholder="'+t.rp+'" value="'+qa(reg.phone)+'" autocomplete="tel"><label class="muted sm" style="display:block;margin-top:8px">'+t.rd+'</label><input class="f" id="rd" type="date" min="'+todayStr()+'" value="'+reg.date+'" style="margin-top:4px">'+(reg.err?'<div class="err">'+reg.err+'</div>':'')+'<button class="go" id="rb" '+(reg.busy?'disabled':'')+'>'+(reg.busy?t.rbusy:t.rb)+'</button></div>'}
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
-const TX={es:{hi:'Ahorra mientras disfrutas tu viaje',upto:'Hasta',cash:'dinero para gastar',tours:'en actividades',ad:'Adultos',kid:'Niños',per:'por persona · agencia → con nosotros',add:'Agregar a mi ahorro',added:'Agregado',save:'Tu ahorro',host:'Tu anfitrión',kids:'Niños en el viaje',req:'Qué esperar en la presentación',r:['Dura aproximadamente '+BRAND.durMin+' minutos.','Asisten ambos, casados o viviendo juntos, mayores de '+BRAND.minAge+'.','Traer identificación de ambos y dos tarjetas de crédito. No se cobra nada.'],ask:'Para reservar, pídele a tu anfitrión el QR de tu reservación.'},
-en:{hi:'Save while you enjoy your stay',upto:'Up to',cash:'spending money',tours:'on activities',ad:'Adults',kid:'Children',per:'per person · agency → with us',add:'Add to my savings',added:'Added',save:'Your savings',host:'Your host',kids:'Children traveling',req:'What to expect at the presentation',r:['About '+BRAND.durMin+' minutes.','Both attend, married or living together, over '+BRAND.minAge+'.','Bring ID for both and two credit cards. Nothing is charged.'],ask:'To book, ask your host for your reservation QR.'}};
+const TX={es:{hi:'Ahorra mientras disfrutas tu viaje',upto:'Hasta',cash:'dinero para gastar',tours:'en actividades',ad:'Adultos',kid:'Niños',per:'por persona · agencia → con nosotros',add:'Agregar a mi ahorro',added:'Agregado',save:'Tu ahorro',host:'Tu anfitrión',kids:'Niños en el viaje',req:'Qué esperar en la presentación',r:['Dura aproximadamente '+BRAND.durMin+' minutos.','Asisten ambos, casados o viviendo juntos, mayores de '+BRAND.minAge+'.','Traer identificación de ambos y dos tarjetas de crédito. No se cobra nada.'],ask:'Para reservar, pídele a tu anfitrión el QR de tu reservación.',rt:'Reserva tu visita',rn:'Nombre completo',rp:'Teléfono (opcional)',rd:'Fecha de la visita',rb:'Reservar',rok:'¡Listo! Enseña este QR en el restaurante del hotel.',rbusy:'Enviando…',rfail:'No se pudo reservar. Intenta de nuevo o habla con tu anfitrión.'},
+en:{hi:'Save while you enjoy your stay',upto:'Up to',cash:'spending money',tours:'on activities',ad:'Adults',kid:'Children',per:'per person · agency → with us',add:'Add to my savings',added:'Added',save:'Your savings',host:'Your host',kids:'Children traveling',req:'What to expect at the presentation',r:['About '+BRAND.durMin+' minutes.','Both attend, married or living together, over '+BRAND.minAge+'.','Bring ID for both and two credit cards. Nothing is charged.'],ask:'To book, ask your host for your reservation QR.',rt:'Book your visit',rn:'Full name',rp:'Phone (optional)',rd:'Visit date',rb:'Book',rok:'Done! Show this QR at the hotel restaurant.',rbusy:'Sending…',rfail:'Could not book. Try again or talk to your host.'}};
 function maxSave(){return ACTS.reduce((s,a)=>s+2*(a.n-a.p),0)+BRAND.leisure}
 function selSave(){return ACTS.filter(a=>sel.has(a.id)).reduce((s,a)=>s+2*(a.n-a.p)+(a.nk?kids*(a.nk-a.pk):0),0)}
 function draw(){
@@ -50,8 +61,10 @@ function draw(){
  ${a.nk?`<div class="price"><span class="sm muted" style="min-width:64px">${t.kid}</span><s class="num">${money(a.nk)}</s><b class="num" style="font-size:1.2rem">${money(a.pk)}</b><span class="save num">−${money(a.nk-a.pk)}</span></div>`:''}
  <p class="muted sm">${t.per}</p><button class="pick" data-a="${a.id}" aria-pressed="${on}">${on?'✓ '+t.added:t.add}</button></div></article>`}).join('')}
  <div class="card" style="padding:14px 16px"><b>${t.req}</b><ul>${t.r.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ ${regCard(t)}
  <div class="note">${t.ask}</div>
  <div class="dock"><span class="muted sm">${t.save}</span><b class="num">${money(selSave()+BRAND.leisure)}</b></div>`;
+ {const a=$('rn');if(a){a.oninput=()=>reg.name=a.value;$('rp').oninput=e=>reg.phone=e.target.value;$('rd').onchange=e=>reg.date=e.target.value;$('rb').onclick=submitReg}}
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{L=b.dataset.l;draw()});
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.a)?sel.delete(b.dataset.a):sel.add(b.dataset.a);draw()});
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kids=Math.max(0,Math.min(6,kids+ +b.dataset.k));draw()});

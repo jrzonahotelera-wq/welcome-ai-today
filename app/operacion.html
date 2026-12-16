@@ -96,6 +96,7 @@
   .prow .l2{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:3px 12px;} .prow .l2 b{color:var(--text);font-weight:600;}
   .note-in{flex:1;min-width:150px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:10px;font-size:13px;outline:none;}
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--card-2);border:1px solid var(--gold-dim);padding:10px 16px;border-radius:12px;font-size:13px;z-index:90;display:none;max-width:90%;text-align:center;}
+.orig{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.orig .sm{width:100%;text-align:center;opacity:.8}.orig button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:8px 12px;font:600 .82rem inherit;cursor:pointer;min-height:40px}.orig button.active{background:#fff;color:#0E1A33}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -207,6 +208,17 @@ function extractToken(raw){
   try{ const u = new URL(t); t = u.searchParams.get('t') || u.searchParams.get('token') || u.searchParams.get('qr') || u.hash.replace(/^#/,'') || u.pathname.split('/').filter(Boolean).pop() || t; }catch(e){}
   return t.trim();
 }
+let lastToken='';
+const ORIGENES=[['opc_persona','OPC en persona'],['qr_opc','QR del OPC'],['socio','Socio'],['agencia','Agencia'],['inhouse','In-house'],['otro_hotel','Otro hotel']];
+async function setOrigen(o){
+  if(!lastToken) return;
+  try{
+    const { data, error } = await sb.rpc('mkt_set_couple_origin', { p_qr_token: lastToken, p_origen: o });
+    if(error) toast('No se pudo guardar el origen: '+error.message);
+    else if(data && data.ok===false) toast(data.message||'No se pudo guardar el origen');
+    else { toast('Origen guardado'); document.querySelectorAll('#result .orig button').forEach(b=>b.classList.toggle('active', b.dataset.o===o)); }
+  }catch(e){ toast('Error: '+(e&&e.message||e)); }
+}
 function showResult(ok, data){
   const el = $('result'); el.className = 'result ' + (ok ? 'ok' : 'bad'); el.style.display = 'block';
   const who = ok && data ? `<div class="who">
@@ -215,13 +227,15 @@ function showResult(ok, data){
       ${data.origin_hotel?'<div><span>Hotel de origen:</span> <b>'+esc(data.origin_hotel)+'</b></div>':''}
       ${data.room_hotel?'<div><span>Sala:</span> <b>'+esc(data.room_hotel)+'</b></div>':''}
       ${data.status?'<div><span class="chip '+esc(data.status)+'">'+esc(STATUS_LABEL[data.status]||data.status)+'</span></div>':''}</div>` : '';
-  el.innerHTML = `<div class="big">${ok?'✅':'⛔'}</div><div class="msg">${esc((data&&data.message)||(ok?'Llegada registrada':'No se pudo registrar'))}</div>${who}`;
+  const orig = ok && data && lastToken ? `<div class="orig"><div class="sm">Origen de la pareja</div>${ORIGENES.map(o=>`<button type="button" data-o="${o[0]}">${o[1]}</button>`).join('')}</div>` : '';
+  el.innerHTML = `<div class="big">${ok?'✅':'⛔'}</div><div class="msg">${esc((data&&data.message)||(ok?'Llegada registrada':'No se pudo registrar'))}</div>${who}${orig}`;
+  el.querySelectorAll('.orig button').forEach(b=>b.onclick=()=>setOrigen(b.dataset.o));
   if(navigator.vibrate) try{ navigator.vibrate(ok?80:[120,60,120]); }catch(e){}
 }
 async function submitToken(raw){
   const token = extractToken(raw != null && typeof raw === 'string' ? raw : $('tokenIn').value);
   if(!token){ showResult(false,{message:'Escribe o escanea un token.'}); return; }
-  if(busy) return; busy = true; $('regBtn').disabled = true;
+  if(busy) return; busy = true; $('regBtn').disabled = true; lastToken = token;
   try{
     const { data, error } = await sb.rpc('mkt_checkin_by_qr', { p_qr_token: token, p_stage: stage });
     if(error) showResult(false,{message:error.message||'Error al registrar'});

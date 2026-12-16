@@ -406,7 +406,8 @@ function renderAll(){ renderParejas(); renderMes(); }
 
 // ---------- Parejas ----------
 function statusKey(c){ return c.status==='confirmada' ? 'invitada' : (c.status||'invitada'); }
-function pillFor(c){ const k=statusKey(c); return `<span class="pill ${STATUS_PILL[k]||''}">${esc(STATUS_LABEL[c.status]||c.status||'—')}</span>`; }
+const ORIGEN_LABEL={qr_opc:'Con tu QR',socio:'Socio',agencia:'Agencia',inhouse:'In-house',otro_hotel:'Otro hotel'};
+function pillFor(c){ const k=statusKey(c); return `<span class="pill ${STATUS_PILL[k]||''}">${esc(STATUS_LABEL[c.status]||c.status||'—')}</span>`+(ORIGEN_LABEL[c.origen]?` <span class="pill">${ORIGEN_LABEL[c.origen]}</span>`:''); }
 function renderParejas(){
   const box = $('coupleList'), today = ymd(new Date()), tm1 = ymd(addDays(new Date(),1));
   const FILT = [['todas','Todas'],['hoy','Hoy'],['manana','Mañana'],['seguir','Dar seguimiento']];
@@ -485,6 +486,8 @@ function renderMes(){
   const noShow = all.filter(c => c.status==='no_show').length;
   const q = all.filter(c => c.qualified===true).length;
   const pend = all.filter(c => c.status==='invitada' || c.status==='confirmada').length;
+  const solas = all.filter(c => c.origen==='qr_opc');
+  const solasArr = solas.filter(c => c.status==='llego_restaurante' || c.status==='llego_sala').length;
   const today = ymd(now);
   const todays = couples.filter(c => String(c.tour_date).slice(0,10)===today && c.status!=='cancelada');
   const tomorrow = couples.filter(c => String(c.tour_date).slice(0,10)===ymd(addDays(now,1)) && c.status!=='cancelada');
@@ -498,7 +501,7 @@ function renderMes(){
       <div class="card tile"><span class="eyebrow">Por llegar</span><div class="v num">${pend}</div><div class="s">invitadas en espera</div></div>
       <div class="card tile"><span class="eyebrow">No show</span><div class="v num">${noShow}</div><div class="s">no se presentaron</div></div>
     </div>
-    <div class="card" style="--i:3"><h3>Del QR a la sala</h3><div style="margin-top:12px">${funnel([['Invitadas',inv],['Llegaron',arr],['En sala',sala],['Calificadas',q]])}</div></div>
+    <div class="card" style="--i:3"><h3>Del QR a la sala</h3><div style="margin-top:12px">${funnel([['Invitadas',inv],['Se invitaron solas',solas.length],['Llegaron',arr],['En sala',sala],['Calificadas',q]])}</div><p class="sm muted" style="margin:10px 0 0">“Se invitaron solas”: parejas que se registraron con tu QR o enlace, sin que las dieras de alta. Llegaron ${solasArr} de ${solas.length}.</p></div>
     <div class="card chart" style="--i:4"><h3>Por semana</h3><div style="margin-top:12px">${weekBars(couples)}</div></div>
     <div class="card" style="--i:5"><h3>Cómo van tus parejas</h3><div style="margin-top:12px">${donut([['Calificadas',q,'--c2'],['En sala sin calificar',Math.max(0,sala-q),'--c3'],['No show',noShow,'--c4']])}</div></div>
     <a class="banner" href="#" onclick="setTab('train');return false" style="--i:6"><span><b>Entrenamiento</b><br><span class="sm muted">${trProg()}</span></span><span class="btn sm">Abrir</span></a>
