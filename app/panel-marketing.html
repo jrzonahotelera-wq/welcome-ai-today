@@ -249,6 +249,9 @@
 
   <!-- RESUMEN -->
   <div class="tab-panel active" id="tab-resumen">
+    <div class="section-label"><span>Zonas <span class="pbadge">toca una para abrirla</span></span><span class="count" id="zoneNavCount"></span></div>
+    <div class="list cols" id="zoneNav"></div>
+    <div id="zoneDetail"></div>
     <div class="kpi-grid" id="kpiGrid"></div>
     <div class="note" id="noshowNote"></div>
     <div class="section-label"><span>Embudo de parejas <span class="pbadge" id="funnelBadge"></span></span><span class="count" id="funnelCount"></span></div>
@@ -348,7 +351,7 @@ function esc(s){
 function showMsg(id, text){ const el=$(id); el.textContent=text||''; el.style.display = text ? 'block' : 'none'; }
 
 const ACCENTS = ['#E3A542','#3FC77E','#3FB8C7','#A88AE0','#E5545A'];
-const ZONE_ORDER = ['Norte','Sur'];
+const ZONE_ORDER = ['Norte','Centro','Sur'];
 const OPC_PAGE = 25;
 const STATUS_LABEL = {invitada:'Invitada', confirmada:'Confirmada', llego_restaurante:'En restaurante', llego_sala:'En sala', no_show:'No-show', cancelada:'Cancelada'};
 
@@ -467,6 +470,52 @@ function zonesOf(list){
     return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b,'es'); });
 }
 
+// ---------- Zonas: salas de ventas y hoteles que les mandan parejas ----------
+function pickZone(z){ F.zone = (F.zone===z) ? '' : z; F.hotel=''; renderAll(); }
+function periodAll(){ const s=periodStart(), e=todayStr(); return couples.filter(c=>{ const d=coupleDay(c); return d>=s && d<=e; }); }
+function roomOf(c, hb){
+  if(c.room_hotel_id) return c.room_hotel_id;
+  const h = hb.get(c.hotel_id); if(h && hasRoom(h)) return h.id;
+  const r = routes.find(x=>x.origin_hotel_id===c.hotel_id); return r ? r.room_hotel_id : null;
+}
+function cancelStat(list){ const n=list.length, x=list.filter(c=>c.status==='cancelada').length; return {n, x, pct: n ? x/n*100 : null}; }
+function renderZoneNav(){
+  const nav=$('zoneNav'), det=$('zoneDetail');
+  if(hotels.length<=1){ nav.innerHTML=''; det.innerHTML=''; $('zoneNavCount').textContent=''; return; }
+  const hb=new Map(hotels.map(h=>[h.id,h])), mr=new Map(mRoom.map(r=>[r.hotel_id,r]));
+  const rooms=hotels.filter(hasRoom), byRoom=new Map();
+  periodAll().forEach(c=>{ const k=roomOf(c,hb); if(!k) return; if(!byRoom.has(k)) byRoom.set(k,[]); byRoom.get(k).push(c); });
+  const zs=zonesOf(hotels), per=F.period==='hoy'?'hoy':'7 días';
+  $('zoneNavCount').textContent = 'Ventas de hoy · cancelación '+per;
+  const box=(l,v,st)=>'<div class="mbox"><div class="ml">'+l+'</div><div class="mv num"'+(st?' style="'+st+'"':'')+'>'+v+'</div></div>';
+  nav.innerHTML = zs.map((z,i)=>{
+    const rz=rooms.filter(h=>(h.zone||'Sin zona')===z);
+    const t=sumRows(rz.map(h=>mr.get(h.id)).filter(Boolean),'hoy');
+    const cs=cancelStat(rz.flatMap(h=>byRoom.get(h.id)||[]));
+    const on=F.zone===z, accent=ACCENTS[i%ACCENTS.length];
+    return '<div class="zone-card click" role="button" tabindex="0" aria-pressed="'+on+'" style="--accent:'+accent+';'+(on?'outline:2px solid '+accent+';':'')+'" onclick="pickZone(\''+esc(z)+'\')">'
+      +'<div class="zone-head"><div><div class="zone-name">'+esc(z)+'</div><div class="zone-sub">'+rz.length+' sala'+(rz.length!==1?'s':'')+' de ventas'+(on?' · abierta':'')+'</div></div>'
+      +'<div class="zone-pct"><div class="v num" style="color:var(--gold)">'+fmtPct(t.cierre)+'</div><div class="l">cierre hoy</div></div></div>'
+      +'<div class="mrow">'+box('Ventas',fmtN(t.ven),'color:var(--green)')+box('Entraron',fmtN(t.ent))+box('Cierre',fmtPct(t.cierre))+box('Cancel.',fmtPct(cs.pct), cs.x?'color:var(--red)':'')+'</div></div>';
+  }).join('');
+  if(!F.zone){ det.innerHTML=''; return; }
+  const rz=rooms.filter(h=>(h.zone||'Sin zona')===F.zone).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  if(!rz.length){ det.innerHTML='<div class="note">La zona '+esc(F.zone)+' no tiene salas de ventas. Sus hoteles solo mandan parejas a otras salas.</div>'; return; }
+  det.innerHTML = '<div class="section-label"><span>Zona '+esc(F.zone)+' · salas de ventas y hoteles que les mandan parejas</span></div><div class="list cols">'
+    + rz.map(h=>{
+      const m=mr.get(h.id), cl=byRoom.get(h.id)||[], cs=cancelStat(cl);
+      const feeders=routes.filter(r=>r.room_hotel_id===h.id).map(r=>hb.get(r.origin_hotel_id)).filter(Boolean)
+        .map(o=>{ const l=cl.filter(c=>c.hotel_id===o.id), c2=cancelStat(l); return {o, n:l.length, cp:c2.pct, x:c2.x}; })
+        .sort((a,b)=>b.n-a.n || a.o.name.localeCompare(b.o.name,'es'));
+      const lines=feeders.length ? feeders.map(f=>'<div class="hotel-line"><div class="bar-label"><span class="n">'+esc(f.o.name)+(f.o.id===h.id?' <span class="tag-room">misma sala</span>':'')+'</span><span class="v num">'+f.n+' pareja'+(f.n!==1?'s':'')+' · cancel. '+fmtPct(f.cp)+'</span></div><div class="zone-sub">'+esc(f.o.zone||'Sin zona')+'</div></div>').join('')
+        : '<div class="zone-sub">Sin hoteles asignados en las rutas.</div>';
+      return '<div class="zone-card" style="--accent:#3FB8C7"><div class="zone-head"><div><div class="zone-name">'+esc(h.name)+'</div><div class="zone-sub">Sala de ventas · '+esc(h.zone||'')+'</div></div>'
+        +'<div class="zone-pct"><div class="v num">'+fmtUsd(mv(m,'volumen_usd','hoy'))+'</div><div class="l">volumen hoy · USD</div></div></div>'
+        +'<div class="mrow">'+box('Ventas',fmtN(mv(m,'ventas','hoy')),'color:var(--green)')+box('Entraron',fmtN(mv(m,'entraron','hoy')))+box('Cierre',fmtPct(mv(m,'cierre_pct','hoy')))+box('Cancel.',fmtPct(cs.pct)+'', cs.x?'color:var(--red)':'')+'</div>'
+        +'<div class="subrow-cap">Hoteles que le mandan parejas · '+per+'</div>'+lines+'</div>';
+    }).join('') + '</div>';
+}
+
 // ---------- Carga de datos ----------
 async function fetchAll(table, build){
   const out = []; const size = 1000;
@@ -576,6 +625,7 @@ function renderAll(){
   renderChips();
   renderFunnel(total);
   renderZones(vh, pc);
+  renderZoneNav();
   mpButtons();
   renderOpcs();
   renderVentas();
