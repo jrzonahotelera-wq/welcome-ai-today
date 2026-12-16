@@ -49,16 +49,18 @@
   const active = opcs.filter(o=>o.active);
   for(let d=0; d<7; d++){
     const day = new Date(now); day.setDate(day.getDate()-d);
-    const n = ri(55,66);
+    const n = ri(190,215);   // ~15 parejas entran a cada sala por dia (12 a 20), ~80% llegan
     for(let i=0;i<n;i++){
-      let o = pick(active), h = hotels.find(x=>x.id===o.hotel_id);
-      if(!h.has_sales_room && rnd()<0.45){ o = pick(active.filter(z=>{ const hh=hotels.find(q=>q.id===z.hotel_id); return hh.has_sales_room; })); h = hotels.find(x=>x.id===o.hotel_id); }
+      // Primero la sala (reparto parejo); ~80% vienen del propio hotel de la sala y ~20% de hoteles que solo mandan parejas.
+      const room = pick(rooms), feeders = hotels.filter(z=>!z.has_sales_room && roomOf[z.id]===room.id);
+      const h = (feeders.length && rnd()<0.2) ? pick(feeders) : room;
+      const o = pick(active.filter(z=>z.hotel_id===h.id).length ? active.filter(z=>z.hotel_id===h.id) : active);
       let st; const x = rnd();
       if(d===0){ st = x<0.04?'invitada': x<0.14?'confirmada': x<0.24?'llego_restaurante': x<0.88?'llego_sala':'cancelada'; }
       else { st = x<0.13?'cancelada': x<0.19?'no_show': 'llego_sala'; }
       const t = new Date(day); t.setHours(ri(7,9), ri(0,59), 0, 0);
       const c = {id:'c'+d+'_'+i, hotel_id:h.id, opc_id:o.id, guest_name:nm(), status:st,
-        tour_date:ymd(day), created_at:new Date(day.getTime()-86400000).toISOString(), room_hotel_id: (()=>{ const rs = routes.filter(r=>r.origin_hotel_id===h.id); return rs.length ? pick(rs).room_hotel_id : roomOf[h.id]; })(),
+        tour_date:ymd(day), created_at:new Date(day.getTime()-86400000).toISOString(), room_hotel_id: roomOf[h.id],
         restaurant_checkin_at:null, hostess_checkin_at:null, qualified:null,
         tour_time:pick(['8:00','10:00','12:00']), is_quiniela:rnd()<0.05, origen:rnd()<0.33?'qr_opc':'opc_persona', partner_name:pick(first)+' '+pick(last)};
       if(st==='llego_restaurante'||st==='llego_sala'){ c.restaurant_checkin_at=t.toISOString(); }
