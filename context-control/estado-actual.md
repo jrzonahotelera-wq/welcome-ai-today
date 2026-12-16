@@ -59,3 +59,11 @@ Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = 
 - Hecho: pareja.html con reserva completa (olas 8/10/12, nombres, hotel, pais, cuarto, quiniela, QR, cambiar/cancelar, corte 8 pm, sin desayunar). operacion.html (premanifiesto por ola + quiniela + hotel/cuarto) y opc.html (ola, pareja, quiniela).
 - SQL nuevo para Quetzal: supabase/reservas_pareja.sql (despues de origen_pareja.sql). Orden total: marketing_real_migration, panel_fixes, security_hardening, origen_pareja, reservas_pareja; luego re-correr el seed.
 - Pendiente del demo: hostess (checklist por pareja, sugerencia Q/NQ/CT, pestana Restaurante con desayunos y alergias -> requiere tabla nueva), gerente (alertas posible split / sin tarjetas / repite, pestana Por OPC con costo por pareja y VPG), panel Mike y Monica (semaforo por sala, VPG por OPC, hoteles que solo generan parejas), OPC (boton Recordatorio por la app, banner de reservas nuevas).
+
+## Ajustes anotados por Jose (2026-12-16), SIN hacer hasta que diga "haz los cambios"
+- Pareja: la linea de abajo debe decir "Leisure cash $250" (no "Tu ahorro"); el ahorro de actividades va aparte hasta llegar a $750.
+- Pareja: agregar boton/ventanita flotante fija "Reservar mi desayuno" que lleve al formulario (como en el demo).
+- OPC > Mi QR: los mensajes (recordatorio, "viste las actividades", seguimiento) deben enviarse POR LA APP a la pareja, no solo "copiar". La pareja no da WhatsApp: la app es el canal (bandeja de mensajes en pareja.html + idealmente notificacion push). Mensaje tipo "van 5 min tarde, los esperamos"; la ola de 8 es de 8 a 9.
+- OPC entrenamiento: "mayores de 28" se queda ahi (es guia para el OPC); NO va en la pagina de la pareja.
+- Origen "se invitaron solas" ya funciona; sirve para cobrar extra por pareja generada por la app.
+- Datos demo del OPC (ana.lopez): 2 de 7 llegan en 4 semanas, muy bajo; hacerlo mas creible.
