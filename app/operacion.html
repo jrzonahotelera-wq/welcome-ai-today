@@ -520,7 +520,58 @@ async function doLogin(ev){
 }
 async function logout(){ await sb.auth.signOut(); }
 
+// ---------- MODO DEMO (?demo=1): datos de ejemplo, sin base de datos ni login ----------
+const DEMO = new URLSearchParams(location.search).get('demo')==='1';
+const DEMO_ROOMS = {mir:['m1','Secrets Mirabel'], mox:['m2','Secrets Moxché']};
+const DEMO_COUPLES = [
+ ['demo-01','Mark Miller','Jenna Miller','12:00','mir','Hyatt Ziva Cancún','USA','412','llego_sala','Ana López',false,'opc_persona','en'],
+ ['demo-02','Tom Brooks','Linda Brooks','8:00','mir','Dreams Playa Mujeres','Canada','118','llego_restaurante','Carlos Ruiz',false,'qr_opc','en'],
+ ['demo-03','Luis Ortega','Rita Ortega','10:00','mir','Secrets Playa Blanca','México','305','confirmada','Ana López',false,'qr_opc','es'],
+ ['demo-04','Chris Hall','Amy Hall','8:00','mir','Hyatt Vivid','USA','220','confirmada','Brenda Soto',true,'opc_persona','en'],
+ ['demo-05','Dan Nolan','Nora Nolan','12:00','mir','Hyatt Ziva Cancún','USA','507','invitada','Carlos Ruiz',false,'opc_persona','en'],
+ ['demo-06','Eric Meyer','Beth Meyer','10:00','mir','Dreams Natura','USA','133','no_show','Brenda Soto',false,'opc_persona','en'],
+ ['demo-07','Paul Reed','Sue Reed','10:00','mox','Dreams Tulum','USA','241','confirmada','Diana Vega',false,'qr_opc','en'],
+ ['demo-08','Brian Clark','Karen Clark','8:00','mox','Secrets Akumal','UK','310','llego_restaurante','Diana Vega',false,'opc_persona','en'],
+ ['demo-09','Sofía Pineda','Ricardo Pineda','12:00','mox','Hyatt Zilara','México','402','invitada','Emilio Cruz',false,'opc_persona','es']
+];
+const demoState = {};
+function demoRows(){
+  const today = ymd(new Date());
+  return DEMO_COUPLES.map(c=>({tour_date:today, room_hotel_id:DEMO_ROOMS[c[4]][0], room_name:DEMO_ROOMS[c[4]][1], couple_id:c[0], guest_name:c[1], partner_name:c[2],
+    tour_time:c[3], origin_hotel_name:c[5], guest_hotel:c[5], guest_country:c[6], guest_room:c[7], status:(demoState[c[0]]||{}).status||c[8], opc_name:c[9], is_quiniela:c[10], origen:c[11], guest_lang:c[12],
+    guest_phone:'+52 998 555 '+c[0].slice(-2)+'00', restaurant_checkin_at:(demoState[c[0]]||{}).rest||null, hostess_checkin_at:(demoState[c[0]]||{}).sala||null}));
+}
+function bootDemo(){
+  const T = ()=>new Date().toISOString();
+  sb = {
+    removeChannel(){}, auth:{signOut(){return Promise.resolve()}},
+    async rpc(name,args){
+      if(name==='mkt_checkin_by_qr'){
+        const c = DEMO_COUPLES.find(x=>x[0]===String(args.p_qr_token||'').trim().toLowerCase());
+        if(!c) return {data:{ok:false,message:'QR inválido: no corresponde a ninguna pareja (ejemplo).'}};
+        const st = demoState[c[0]] = demoState[c[0]]||{};
+        if(args.p_stage==='sala'){ st.status='llego_sala'; st.sala=T(); st.rest=st.rest||T(); } else { st.status='llego_restaurante'; st.rest=T(); }
+        return {data:{ok:true,message:'Llegada registrada (ejemplo)',guest_name:c[1]+' & '+c[2],opc_name:c[9],origin_hotel:c[5],room_hotel:DEMO_ROOMS[c[4]][1],status:st.status}};
+      }
+      if(name==='mkt_set_couple_origin') return {data:{ok:true,message:'Origen guardado (ejemplo)'}};
+      if(name==='mkt_send_premanifest') return {data:{ok:true,message:'Premanifiesto enviado (ejemplo)'}};
+      return {data:null};
+    }
+  };
+  loadData = async function(){ rows = demoRows(); statusRows = []; $('updated').textContent='Datos de ejemplo'; renderPre(); };
+  profile = {role:'hostess'}; session = {user:{email:'demo'}};
+  $('loginScreen').style.display='none'; document.body.classList.add('authed');
+  $('sessionLine').innerHTML = '<b>MODO DEMO</b> · hostess · datos de ejemplo, no se guarda nada';
+  $('liveDot').style.display='none';
+  const tk = document.createElement('div'); tk.className='scan-card'; tk.style.marginTop='12px';
+  tk.innerHTML = '<b>Parejas de ejemplo</b><div class="sm" style="opacity:.8;margin:4px 0 8px">Toca una para llenar el token y luego "Registrar llegada".</div>'+
+    DEMO_COUPLES.map(c=>'<button type="button" class="alt-btn" style="margin:3px" data-tk="'+c[0]+'">'+esc(c[1].split(' ')[0]+' & '+c[2].split(' ')[0])+' · '+c[3]+'</button>').join('');
+  $('tab-scan').appendChild(tk);
+  tk.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{ $('tokenIn').value=b.dataset.tk; });
+  setStage('sala'); setTab('scan'); $('dateIn').value = ymd(new Date()); loadData();
+}
 function boot(){
+  if(DEMO){ bootDemo(); return; }
   const missing = typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined'
     || !SUPABASE_URL || !SUPABASE_ANON_KEY || /PEGAR_AQUI/.test(SUPABASE_ANON_KEY) || /PEGAR_AQUI/.test(SUPABASE_URL);
   if(missing){ $('configWarn').style.display='flex'; return; }
