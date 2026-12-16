@@ -8,7 +8,7 @@ Welcome AI Today: plataforma de IA para venta de tiempos compartidos (vacation o
 - Parte trasera (después): Sofía, agente de voz de llamadas de bienvenida (ver perfil Sofia_bienvenida_real).
 
 ## Estructura real (confirmada por José Luis)
-Dos zonas, sin Centro. 11 salas de ventas:
+Zonas (confirmado por José Luis 2026-12-15): VENTAS usa 3 zonas: Norte = Cancún; Centro = parte norte de la Riviera Maya; Sur = sur de la Riviera Maya hasta Tulum, más Cozumel. OPERACIONES solo usa 2: Norte y Sur. Los datos actuales tienen 13 hoteles en Norte, 10 en Sur y 1 en Centro: falta reasignar a Centro los hoteles de la Riviera Maya norte (decidir cuáles con José Luis). 11 salas de ventas:
 - Norte (7): Secrets Mirabel, Hyatt Ziva, Secrets Playa Blanca, Dreams Playa Mujeres, Dreams Natura, Secrets Impression Isla Mujeres, Secrets Maroma.
 - Sur (4): Secrets Moxché, Secrets Akumal, Dreams Tulum, Secrets Aura Cozumel (única sala de Cozumel).
 Hoteles que solo mandan parejas (sin sala): Hyatt Vivid, Now Jade, Dreams Sapphire, Hyatt Zilara, Dreams Puerto Aventuras, Secrets Tulum, Dreams Cozumel, Secrets Cozumel, Dreams Sands, Breathless Riviera Cancún. Rutas: a Moxché mandan Vivid, Jade, Sapphire, Ziva y Zilara; a Akumal y Dreams Tulum mandan Puerto Aventuras y Secrets Tulum; a Aura Cozumel mandan los de Cozumel. Pendiente: nombres de otros dos hoteles de Cozumel; rutas de Dreams Sands y Breathless son supuestas.
@@ -41,7 +41,7 @@ Los paneles son programáticos (HTML + Supabase + SQL), sin IA; Context Control 
 Penetración = entraron a sala / invitadas. Cierre % = ventas / entraron. VPG = volumen / entraron. Ventas se atribuyen al hotel de origen; la vista por sala las agrupa por sala destino. Hostess no ve ventas.
 
 ## Pendiente
-0) Correr los 4 SQL (arriba). Mañana: marcar en rojo las salas con cancelación sobre el promedio (José Luis dice que el promedio real de las salas está en 15–22 %; definir límite), poner DEMO_DATA=false con datos reales, guardar la reservación de desayuno de la pareja y el desayuno con alergias de la hostess (faltan tablas), agregar tabla por OPC al gerente. Duda abierta: José Luis habla de zonas Norte, Centro y Sur, pero la estructura confirmada arriba dice dos zonas; la migración tiene un hotel en Centro. Confirmar con él.
+0) Correr los 4 SQL (arriba). Mañana: marcar en rojo las salas con cancelación sobre el promedio (José Luis dice que el promedio real de las salas está en 15–22 %; definir límite), poner DEMO_DATA=false con datos reales, guardar la reservación de desayuno de la pareja y el desayuno con alergias de la hostess (faltan tablas), agregar tabla por OPC al gerente. Zonas: ver arriba; falta decidir qué hoteles van en Centro y si el panel de Mónica (ventas) usa 3 zonas mientras operacion.html usa 2.
 1) Borrar datos de prueba. 2) Corregir: el premanifiesto enviado muestra el id del gerente en vez de su nombre. 3) Probar el escaneo con cámara en teléfono. 4) Datos reales solo con contraseñas fuertes (repo público, sin claves secretas). 5) Subir capturas a Context Control > Files (MCP conectado a la org equivocada "Mi secretaria"; reconectar a Welcomeaitoday.com). 6) Agente de voz para Mónica. 7) Confirmar hoteles de Cozumel y rutas de Dreams Sands/Breathless. 8) Revisión legal del aviso de privacidad. Fuera de alcance: Sofía y su dashboard.
 
 ## Reglas que se respetan
